@@ -577,22 +577,23 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
   </section>
 
   <section class="step" id="realdata">
-    <div class="step-head"><span class="label">Stage 10 · Real data · in preparation</span><h2>Applying the method to real robot recordings</h2></div>
+    <div class="step-head"><span class="label">Stage 10 · Real data · first results</span><h2>Applying the method to real robot recordings</h2></div>
     <div class="prose">
       <p>The next step is to run the same pipeline on data recorded from a real arm. The code only reads files from a data folder, so real recordings in the same format go through the same split, features, training and evaluation, with no code changes. Each run needs measured joint angles and velocities, the controller's target path, and the applied joint torque (from motor current if torque is not measured directly) at 100 Hz, plus a label marking when friction is abnormal.</p>
-      <p>Two questions will be tested: do the models trained only in simulation work on real data without retraining, and how well do they do when trained on real data? The recordings have not been added yet, so the table below is empty. No number on this page comes from real data.</p>
+      <p>The first real dataset has 80 runs recorded on the L (joint 1) and U (joint 2) axes of a Yaskawa arm: 28 healthy runs at different speeds and loads, 36 step increases in friction (mild and severe) and 16 gradual increases, on one joint at a time. The recordings were taken at 10 Hz and interpolated to the pipeline's 100 Hz; torque is converted from percent of rated torque.</p>
+      <p>Two questions were tested: do the models trained only in simulation work on the real arm without retraining, and how well do they do when trained on real data? They do not transfer: the simulation-trained Random Forest raises false alarms on every healthy real run. Trained on real data, it catches all 12 faults in the test split with few false alarms. The test split is small, so these numbers are rough. The table below is the only real-data result on this page.</p>
     </div>
     <figure class="figure">
-      <h3>Real robot data · results pending</h3>
+      <h3>Real Yaskawa arm · test split (12 faulty, 6 healthy runs)</h3>
       <div class="tbl-wrap"><table>
         <thead><tr><th>Set · detector</th><th class="r">Faults detected</th><th class="r">False alarms / healthy min</th><th class="r">Healthy runs with a false alarm</th><th class="r">Median delay</th></tr></thead>
         <tbody>
-          <tr><td>Real · Random Forest trained in simulation</td><td class="r">pending</td><td class="r">pending</td><td class="r">pending</td><td class="r">pending</td></tr>
+          <tr><td>Real · Random Forest trained in simulation</td><td class="r">3 / 12</td><td class="r">8.29</td><td class="r">6 / 6</td><td class="r">1.1 s</td></tr>
           <tr><td>Real · physics-residual rule</td><td class="r">pending</td><td class="r">pending</td><td class="r">pending</td><td class="r">pending</td></tr>
-          <tr><td>Real · Random Forest trained on real data</td><td class="r">pending</td><td class="r">pending</td><td class="r">pending</td><td class="r">pending</td></tr>
+          <tr><td>Real · Random Forest trained on real data</td><td class="r">12 / 12</td><td class="r">0.75</td><td class="r">1 / 6</td><td class="r">1.8 s</td></tr>
         </tbody>
       </table></div>
-      <figcaption>Data format and commands: the “Applying real datasets” section of the project README.</figcaption>
+      <figcaption>The physics-residual rule needs the real arm's parameters, which are not available yet. Diagnosis has not been evaluated on real data. Data format and commands: the “Applying real datasets” section of the project README.</figcaption>
     </figure>
   </section>
 
@@ -600,7 +601,7 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
   <section class="step" id="limits">
     <div class="step-head"><span class="label">Limits</span><h2>What this project does not show</h2></div>
     <ul class="limits">
-      <li>Results come from simulation, as stated at the top; real-data results are pending. The simulated arm has rigid links and no motor, gearbox, backlash or temperature effects. Simulated torque is not measured motor current.</li>
+      <li>Apart from Stage 10, results come from simulation. Real data so far is 80 runs on one arm and one trajectory, recorded at 10 Hz. The simulated arm has rigid links and no motor, gearbox, backlash or temperature effects. Simulated torque is not measured motor current.</li>
       <li>Higher friction is one way to model a fault. It does not show that the cause is lost lubrication, and the system cannot identify causes.</li>
       <li>Only one fault type, on one joint at a time.</li>
       <li>Each test scenario has only 4–8 runs, and no confidence intervals were computed.</li>

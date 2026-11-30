@@ -7,7 +7,7 @@ JointGuard AI is an independent research project by **Tuan Anh Nguyen**, advised
 1. **detect** when one joint's friction rises abnormally, without raising an alarm when a healthy arm simply carries a heavier load or moves faster, and
 2. **diagnose** the fault once the alarm is on: which joint, and roughly how much its friction has increased.
 
-> **Scope.** The method was developed and validated in a physics simulation, where faults can be injected one at a time and the true friction is known; all results below come from it. The pipeline is ready for **real robot datasets** (see [Applying real datasets](#applying-real-datasets)), and real-data results will be added once the recordings are in. Increased friction is one way of modelling a fault; it does not identify a physical cause. This is anomaly detection and diagnosis, not prediction of remaining useful life.
+> **Scope.** The method was developed and validated in a physics simulation, where faults can be injected one at a time and the true friction is known; all results below come from it. A first set of **real robot recordings** (80 runs on the L and U axes of a Yaskawa arm) has also been run through the same pipeline; those results are reported separately in [Applying real datasets](#applying-real-datasets) and are labelled as real. Increased friction is one way of modelling a fault; it does not identify a physical cause. This is anomaly detection and diagnosis, not prediction of remaining useful life.
 
 | | |
 |---|---|
@@ -49,8 +49,8 @@ The wider problem has three parts that need different evidence:
 
 | Question | Status in this project |
 |---|---|
-| **Detect:** is a joint behaving abnormally? | Validated in simulation; real data next |
-| **Diagnose:** which joint, and how much? | Validated in simulation; real data next |
+| **Detect:** is a joint behaving abnormally? | Validated in simulation; first real-arm results (80 runs) |
+| **Diagnose:** which joint, and how much? | Validated in simulation; not yet tested on real data |
 | **Estimate wear:** how long until failure? | Not addressed. It needs run-to-failure data, which injected faults cannot provide. |
 
 ---
@@ -182,7 +182,9 @@ Features are strictly causal. Time, run IDs, true payload, friction values and l
 
 ## Applying real datasets
 
-> **Status: in preparation.** The format and commands below are ready; the real recordings have not been added yet, so the results table is empty. No number in this README comes from real data.
+> **Status: first real dataset added.** `data/real/` holds 80 runs (`Y0001`–`Y0080`) recorded on the L (joint 1) and U (joint 2) axes of a Yaskawa arm: 28 healthy (different speeds and loads), 20 mild and 16 severe step increases in friction, and 16 gradual increases, on one joint at a time. Only the table at the end of this section comes from real data; every other number in this README is simulated.
+>
+> The recordings come from a lab workbook and are converted with `python -m scripts.import_real_xlsx --xlsx <file>.xlsx --data data/real`: degrees → rad, torque from % of rated (L 58.8 N·m, U 29.4 N·m) → N·m, velocities by finite differences (the workbook has none), and linear interpolation from 10 Hz to 100 Hz. The interpolation adds no information; recording at 100 Hz directly would be better.
 
 The pipeline only reads files from `data/<name>/`. A real dataset placed there in the same format as the simulated one goes through the same split, features, training and evaluation code, with nothing changed. Use a new name, for example `data/real/`.
 
@@ -221,19 +223,23 @@ python -m scripts.evaluate --data data/real --model models/real --tag real
 
 If the real arm differs from the simulated one (link lengths, masses, friction), put its parameters in a copy of `configs/default.json` and pass it with `--config` (supported by `make_splits`, `build_features`, `build_residual_features` and `train`). The physics-residual detector needs them; the original features do not.
 
-**Results on real data** (to be filled in from `results/real*/`):
+**Results on real data** (test split: 12 faulty and 6 healthy runs; from `results/real_transfer/` and `results/real/`):
 
 | Set | Detector | Faulty runs detected | False alarms / healthy min | Healthy runs with a false alarm | Median delay |
 |---|---|---|---|---|---|
-| Real, sim-trained models | Random Forest | pending | pending | pending | pending |
-| Real, sim-trained models | Physics-residual rule | pending | pending | pending | pending |
-| Real, trained on real data | Random Forest | pending | pending | pending | pending |
+| Real, sim-trained models | Random Forest | 3 / 12 | 8.29 | 6 / 6 | 1.1 s |
+| Real, sim-trained models | Error-threshold baseline | 12 / 12 | 12.57 | 6 / 6 | 1.9 s |
+| Real, sim-trained models | Physics-residual rule | pending (needs the real arm's parameters) | | | |
+| Real, trained on real data | **Random Forest** | **12 / 12** | **0.75** | **1 / 6** | 1.8 s |
+| Real, trained on real data | Error-threshold baseline | 11 / 12 | 2.01 | 2 / 6 | 4.7 s |
+
+The models trained only in simulation do not transfer: they raise alarms on every healthy real run. Trained on real data, the Random Forest catches every fault in the test split with few false alarms. With 12 faulty test runs these numbers are rough, and diagnosis (which joint, how much) has not been evaluated on real data yet.
 
 ---
 
 ## Limitations
 
-- Real-data results are pending (see [Applying real datasets](#applying-real-datasets)). The simulated arm has rigid links and no motor, gearbox, backlash or temperature effects. Torque is a simulated signal, not measured motor current.
+- Real data is limited to 80 runs on one arm and one trajectory, sampled at 10 Hz, and diagnosis is not yet tested on it (see [Applying real datasets](#applying-real-datasets)). The simulated arm has rigid links and no motor, gearbox, backlash or temperature effects. Torque is a simulated signal, not measured motor current.
 - One fault type (friction), on one joint at a time.
 - The controller knows the exact nominal parameters of the arm.
 - Each test scenario has 4–8 runs, and no confidence intervals are computed.

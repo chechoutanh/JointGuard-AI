@@ -3,8 +3,8 @@
 Phát hiện bất thường ma sát khớp trên robot phẳng 2 bậc tự do (2-DOF) bằng **mô phỏng động lực học** và **Random Forest**.
 
 > Phương pháp được phát triển và kiểm chứng trên mô phỏng vật lý, nơi có thể bơm từng lỗi một và biết chính xác ma sát thật;
-> mọi kết quả dưới đây đến từ đó. Pipeline đã sẵn sàng cho **dữ liệu robot thật** (xem mục *Áp dụng dữ liệu thật*),
-> kết quả trên dữ liệu thật sẽ được bổ sung khi có bản ghi. Phát hiện bất thường ở đây
+> mọi kết quả dưới đây đến từ đó, trừ bảng trong mục *Áp dụng dữ liệu thật*: 80 lần đo trên trục L và U của robot
+> Yaskawa thật, chạy qua cùng pipeline và được ghi rõ là dữ liệu thật. Phát hiện bất thường ở đây
 > **không phải** dự báo thời điểm hỏng hay tuổi thọ còn lại. Dự án được xây dựng với sự hỗ trợ của trợ lý AI (Claude),
 > dưới sự hướng dẫn của TS. Nguyễn Vĩnh Hảo (ĐH Bách khoa TP.HCM) và ThS. Phùng Văn Hưng (Trường Phổ thông Năng khiếu, ĐHQG-HCM).
 
@@ -58,8 +58,13 @@ reports/<tag>/            report_vi.md, report_vi.docx, figures/
 
 ## Áp dụng dữ liệu thật
 
-> **Trạng thái: đang chuẩn bị.** Định dạng và lệnh dưới đây đã sẵn sàng; dữ liệu thật chưa được thêm, nên bảng kết quả còn trống.
-> Chưa có con số nào trong README này đến từ dữ liệu thật.
+> **Trạng thái: đã có bộ dữ liệu thật đầu tiên.** `data/real/` gồm 80 lần đo (`Y0001`–`Y0080`) trên trục L (khớp 1) và U
+> (khớp 2) của robot Yaskawa: 28 lần khỏe (đổi tốc độ, đổi tải), 20 lần lỗi nhẹ và 16 lần lỗi nặng (ma sát tăng bậc),
+> 16 lần ma sát tăng dần, mỗi lần một khớp. Chỉ bảng cuối mục này đến từ dữ liệu thật; mọi con số khác là mô phỏng.
+>
+> Dữ liệu được chuyển từ file Excel bằng `python -m scripts.import_real_xlsx --xlsx <file>.xlsx --data data/real`:
+> độ → rad, mô-men từ % định mức (L 58,8 N·m, U 29,4 N·m) → N·m, vận tốc tính bằng sai phân, nội suy tuyến tính
+> 10 Hz → 100 Hz (nội suy không thêm thông tin; đo trực tiếp ở 100 Hz sẽ tốt hơn).
 
 Pipeline chỉ đọc file trong `data/<tên>/`. Đặt dữ liệu thật vào `data/real/` đúng định dạng của dữ liệu mô phỏng thì các bước
 chia tập, đặc trưng, huấn luyện và đánh giá chạy y nguyên, không cần sửa code.
@@ -81,7 +86,19 @@ python -m scripts.train --data data/real --tag real                             
 python -m scripts.evaluate --data data/real --model models/real --tag real
 ```
 
-Chi tiết từng cột và bảng kết quả (đang để trống): xem mục *Applying real datasets* trong [`README.md`](README.md#applying-real-datasets).
+**Kết quả trên dữ liệu thật** (tập test: 12 lần lỗi, 6 lần khỏe; từ `results/real_transfer/` và `results/real/`):
+
+| Tập | Detector | Lần lỗi bắt được | Báo nhầm / phút khỏe | Lần khỏe bị báo nhầm | Trễ trung vị |
+|---|---|---|---|---|---|
+| Thật, mô hình huấn luyện trên mô phỏng | Random Forest | 3 / 12 | 8,29 | 6 / 6 | 1,1 s |
+| Thật, mô hình huấn luyện trên mô phỏng | Baseline ngưỡng sai số | 12 / 12 | 12,57 | 6 / 6 | 1,9 s |
+| Thật, huấn luyện trên dữ liệu thật | **Random Forest** | **12 / 12** | **0,75** | **1 / 6** | 1,8 s |
+| Thật, huấn luyện trên dữ liệu thật | Baseline ngưỡng sai số | 11 / 12 | 2,01 | 2 / 6 | 4,7 s |
+
+Mô hình chỉ huấn luyện trên mô phỏng không chuyển được sang robot thật: báo nhầm ở mọi lần khỏe. Huấn luyện trên dữ liệu
+thật thì Random Forest bắt được mọi lỗi trong tập test với ít báo nhầm. Tập test chỉ có 12 lần lỗi nên các số này còn thô;
+quy tắc physics-residual (cần thông số robot thật) và phần chẩn đoán chưa được đánh giá trên dữ liệu thật.
+Chi tiết từng cột: xem mục *Applying real datasets* trong [`README.md`](README.md#applying-real-datasets).
 
 ## Quy ước (conventions)
 
