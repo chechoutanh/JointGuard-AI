@@ -1,7 +1,8 @@
 % JointGuard AI - technical report.
 % Compile with pdfLaTeX (e.g. on Overleaf): upload this file together with the figures/ folder.
 % All numbers come from results/standard/*.json, models/standard/*.json (seed 20261024) and, for the follow-up
-% section, results/residual/summary.csv and docs/RESIDUAL_EXPERIMENT.md.
+% section, results/residual/summary.csv and docs/RESIDUAL_EXPERIMENT.md; for the KUKA section, results/kuka/*.csv
+% and docs/KUKA_EXPERIMENT.md.
 \documentclass[11pt,a4paper]{article}
 \usepackage[margin=2.4cm]{geometry}
 \usepackage[T1]{fontenc}
@@ -47,7 +48,9 @@ estimated friction multiplier. On a held-out stress test with heavier loads, fas
 type, false alarms rose to 3.88 per minute, so the model does not generalise beyond its training range. A follow-up
 experiment replaced the features with physics residuals: the torque the nominal model cannot explain, split by a small
 least-squares fit into friction and payload error. On a new stress set generated after this method was frozen, false
-alarms fell from 4.74 to 0.08 per minute and all 40 faults were caught. All data is simulated and nothing has been
+alarms fell from 4.74 to 0.08 per minute and all 40 faults were caught. Extended unchanged to a simulated 7-joint
+KUKA iiwa, a physics rule on these residuals caught all 42 faults on a held-out stress set with 0.85 false alarms per
+minute, against 17 of 42 for the baseline. All data is simulated and nothing has been
 validated on a physical robot.
 \end{abstract}
 
@@ -347,6 +350,46 @@ $\bar e_{\text{dir}}$, turns out to be a noisy proxy of the same quantity. On tr
 with the friction ratio, but on stress3 39\% of healthy windows push it above its normal range, against 0.8\% for the
 friction ratio. Only detection was re-done; the diagnosis stage was not retrained on the new features.
 
+\section{Generalisation check: a 7-joint KUKA LBR iiwa}
+A planar two-joint arm is a simple case, so I tested whether the physics rule carries over to a 7-joint
+collaborative arm with full 3-D coupled dynamics. The rigid-body model comes from the KUKA iiwa URDF shipped with
+pybullet, which is used only to compute the mass matrix and inverse dynamics. Its masses and inertias are approximate,
+not KUKA's identified parameters. Motor armature, friction (larger on the base joints, smaller on the wrist) and PD
+gains were set for this experiment, and the torque limits follow the iiwa~7 R800 data sheet. Integration, controller,
+sensors, fault model and label rule are the same as for the two-joint arm. Faults hit one of the 7 joints, and the
+payload is a point mass at link~7, so the torque stays affine in the payload mass. The residual code was extended to
+$n$ joints (unknowns $[b_j,\tau_{cj}]_{j=1..7}$ and $\Delta m$). Its output is bit-identical for two joints, and
+nothing about the method was re-tuned. Only the alarm operating point was chosen again, on validation runs: a 1\,s
+window, threshold 1.5 and one window. The 186 runs (seed 20261128, none diverged) are split by group into validation
+(62) and test (62) inside the training range, plus a held-out stress set (62) with 3--5\,kg payloads, faster motion
+and point-to-point moves.
+
+\begin{table}[h]
+\centering
+\caption{Detection on the simulated KUKA iiwa. The physics rule is $\max_j$ friction ratio over 7 joints; the
+baseline is the normalised tracking-error threshold.}
+\small
+\begin{tabular}{llrrrr}
+\toprule
+Set & Detector & Detected & FA/min & Healthy w/ FA & Median delay [s] \\
+\midrule
+Test   & Physics rule      & 42/42 & 0.48 & 5/20  & 0.5 \\
+Test   & Error baseline    & 20/42 & 0.97 & 0/20  & 1.3 \\
+Stress & Physics rule      & 42/42 & 0.85 & 6/20  & 0.6 \\
+Stress & Error baseline    & 17/42 & 3.55 & 10/20 & 4.2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The rule detected 6 of 6 faults on every joint in both sets, including the wrist joints, whose friction is only
+0.4--0.8\,N\,m\,s/rad. The baseline missed every base-joint fault on the test set, because a stiff, heavily loaded
+joint barely changes its tracking error when friction rises. False alarms on the stress set, 0.85 per minute, are above
+the 0.5 target. All 11 occurred on point-to-point motion, the same weak spot as on the two-joint arm, and almost all
+were raised by joints 2 and 4. These joints carry the largest gravity and inertia torques relative to their friction,
+so a small error in the acceleration estimate appears as a large friction ratio. Nothing was changed after these
+results were seen. This experiment shows that the method carries over to a more complex arm in simulation. It does not
+show that it works on a real iiwa.
+
 \section{Limitations}
 \begin{itemize}
   \item All data is simulated. The arm has rigid links and no motor, gearbox, backlash or temperature effects;
@@ -357,11 +400,15 @@ friction ratio. Only detection was re-done; the diagnosis stage was not retraine
   \item The original models do not generalise to loads and speeds outside the training range. The residual detector
         largely fixes this in simulation, but uses the same arm model as the simulator, which is never exact on a real
         arm, and still raises occasional false alarms on point-to-point motion.
+  \item The KUKA iiwa check uses approximate URDF inertias and the same model in the simulator and the detector. It
+        covers detection only.
   \item This is anomaly detection and diagnosis, not prediction of remaining useful life.
 \end{itemize}
 
 \section{Next steps}
 \begin{itemize}
+  \item Reduce false alarms on point-to-point motion and on heavily loaded joints (seen on both arms), then test on a
+        fresh stress set.
   \item Add point-to-point motion to training, use the friction ratio for diagnosis, and test the residual detector
         when the nominal model is deliberately wrong, as it always is on a real arm.
   \item Detect out-of-range operating conditions and report ``uncertain'' instead of raising an alarm.
@@ -373,8 +420,9 @@ friction ratio. Only detection was re-done; the diagnosis stage was not retraine
 \section{Reproducibility, materials and use of AI}
 Seed 20261024; Python 3.13, NumPy 2.5.4, pandas 3.1.0, scikit-learn 1.9.1. The full pipeline, including the diagnosis
 stage, runs with \texttt{python -m scripts.run\_pipeline -{}-mode standard}, and the follow-up with
-\texttt{python -m scripts.residual\_experiment}; 37 automated tests cover physics, data leakage, causality,
-online/offline consistency, the residual fit and the evaluation rules.
+\texttt{python -m scripts.residual\_experiment}, and the KUKA check with \texttt{python -m scripts.kuka\_experiment}
+(needs pybullet 3.2.7); 41 automated tests cover physics, data leakage, causality, online/offline consistency, the
+residual fit, the KUKA model and the evaluation rules.
 
 \begin{center}
 \begin{tabularx}{.92\linewidth}{lX}
@@ -383,6 +431,7 @@ Source code & \url{https://github.com/chechoutanh/JointGuard-AI} \\
 Project web page & \url{https://jointguardaii.vercel.app/} \\
 Detailed results report & \href{https://github.com/chechoutanh/JointGuard-AI/blob/main/reports/standard/report_en.md}{\texttt{reports/standard/report\_en.md} on GitHub} \\
 Follow-up experiment & \href{https://github.com/chechoutanh/JointGuard-AI/blob/main/docs/RESIDUAL_EXPERIMENT.md}{\texttt{docs/RESIDUAL\_EXPERIMENT.md} on GitHub} \\
+KUKA iiwa check & \href{https://github.com/chechoutanh/JointGuard-AI/blob/main/docs/KUKA_EXPERIMENT.md}{\texttt{docs/KUKA\_EXPERIMENT.md} on GitHub} \\
 \bottomrule
 \end{tabularx}
 \end{center}
