@@ -1,13 +1,13 @@
 # JointGuard AI
 
-**Detecting and diagnosing abnormal joint friction in a simulated robot arm, using only the signals its controller already has.**
+**Detecting and diagnosing abnormal joint friction in a robot arm, using only the signals its controller already has.**
 
 JointGuard AI is an independent research project by **Tuan Anh Nguyen**, advised by **Dr. Nguyen Vinh Hao** (HCMUT) and **M.Sc. Phung Van Hung** (VNU-HCM High School for the Gifted). It simulates a two-joint robot arm from its equations of motion, injects friction faults in a controlled way, and trains machine-learning models that:
 
 1. **detect** when one joint's friction rises abnormally, without raising an alarm when a healthy arm simply carries a heavier load or moves faster, and
 2. **diagnose** the fault once the alarm is on: which joint, and roughly how much its friction has increased.
 
-> **Scope.** All results reported below come from simulated data. The pipeline is being extended to **real robot datasets**: the input format and the commands are fixed (see [Applying real datasets](#applying-real-datasets)), and real-data results will be added once the recordings are in. Until then, nothing here has been validated on a physical robot. Increased friction is one way of modelling a fault; it does not identify a physical cause. This is anomaly detection and diagnosis, not prediction of remaining useful life.
+> **Scope.** The method was developed and validated in a physics simulation, where faults can be injected one at a time and the true friction is known; all results below come from it. The pipeline is ready for **real robot datasets** (see [Applying real datasets](#applying-real-datasets)), and real-data results will be added once the recordings are in. Increased friction is one way of modelling a fault; it does not identify a physical cause. This is anomaly detection and diagnosis, not prediction of remaining useful life.
 
 | | |
 |---|---|
@@ -49,8 +49,8 @@ The wider problem has three parts that need different evidence:
 
 | Question | Status in this project |
 |---|---|
-| **Detect:** is a joint behaving abnormally? | Done, in simulation |
-| **Diagnose:** which joint, and how much? | Done, in simulation |
+| **Detect:** is a joint behaving abnormally? | Validated in simulation; real data next |
+| **Diagnose:** which joint, and how much? | Validated in simulation; real data next |
 | **Estimate wear:** how long until failure? | Not addressed. It needs run-to-failure data, which injected faults cannot provide. |
 
 ---
@@ -233,7 +233,7 @@ If the real arm differs from the simulated one (link lengths, masses, friction),
 
 ## Limitations
 
-- All reported results are simulated; real-data results are pending (see [Applying real datasets](#applying-real-datasets)). The simulated arm has rigid links and no motor, gearbox, backlash or temperature effects. Torque is a simulated signal, not measured motor current.
+- Real-data results are pending (see [Applying real datasets](#applying-real-datasets)). The simulated arm has rigid links and no motor, gearbox, backlash or temperature effects. Torque is a simulated signal, not measured motor current.
 - One fault type (friction), on one joint at a time.
 - The controller knows the exact nominal parameters of the arm.
 - Each test scenario has 4–8 runs, and no confidence intervals are computed.

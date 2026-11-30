@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>JointGuard AI</title>
-<meta name="description" content="A simulation study: detecting abnormal joint friction on a 2-joint robot arm with a Random Forest and physics-residual features, without false alarms when the arm is simply loaded or fast, plus a detection check on a 7-joint KUKA iiwa.">
+<meta name="description" content="Detecting abnormal joint friction on a 2-joint robot arm with a Random Forest and physics-residual features, without false alarms when the arm is simply loaded or fast, plus a detection check on a 7-joint KUKA iiwa. Validated in simulation; real robot data next.">
 <script>
 /* Apply the saved theme before first paint so there is no flash. */
 try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
@@ -261,10 +261,10 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
   </header>
 
   <section class="hero">
-    <span class="label">JointGuard AI · independent research project by Tuan Anh Nguyen · advised by Dr. Nguyen Vinh Hao and M.Sc. Phung Van Hung · simulation study</span>
+    <span class="label">JointGuard AI · independent research project by Tuan Anh Nguyen · advised by Dr. Nguyen Vinh Hao and M.Sc. Phung Van Hung</span>
     <h1>Can a robot arm notice that one of its joints is getting stiff?</h1>
     <p class="lede">I simulated a two-joint robot arm from its equations of motion and trained a Random Forest that watches only joint torque and tracking error. It should raise an alarm when a joint's friction rises abnormally, and stay quiet when the arm is healthy but carries a heavier load or moves faster. Once the alarm is on, a second stage names the joint and estimates how much its friction has risen. The first model failed outside its training range; a <a href="#followup">follow-up</a> with features computed from the equations of motion cut false alarms on a fresh stress set from 4.7 to 0.08 per minute, with every fault still caught.</p>
-    <span class="sim-note"><b>Note</b> All results so far come from simulated data. The pipeline is ready to <a href="#realdata">take real robot recordings</a>, and real-data results will be added once they are in. Until then, nothing here has been validated on a physical robot.</span>
+    <span class="sim-note"><b>Scope</b> The method was developed and validated in a physics simulation, where faults can be injected one at a time and the true friction is known. The pipeline is ready for <a href="#realdata">real robot recordings</a>; real-data results will be added once they are in.</span>
   </section>
 
   <div class="guide">
@@ -326,13 +326,13 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
     </div>
     <div class="qs">
       <div class="q now">
-        <span class="pill">Working in simulation</span>
+        <span class="pill">Validated in simulation</span>
         <h3>1 · Detect</h3>
         <p>Is a joint behaving abnormally, or is the arm just heavier or faster than usual?</p>
         <p class="ev">Evidence: joint torque and tracking error, in a controlled simulation where one variable (friction) is changed at a time.</p>
       </div>
       <div class="q now">
-        <span class="pill">Working in simulation</span>
+        <span class="pill">Validated in simulation</span>
         <h3>2 · Diagnose</h3>
         <p>Which joint, and how much has its friction changed?</p>
         <p class="ev">Evidence: the same signals, read per joint. A second stage runs only while the alarm is on and reports the joint and an estimated friction increase (Stage 6).</p>
@@ -600,7 +600,7 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
   <section class="step" id="limits">
     <div class="step-head"><span class="label">Limits</span><h2>What this project does not show</h2></div>
     <ul class="limits">
-      <li>Every reported result is simulated; real-data results are pending. The simulated arm has rigid links and no motor, gearbox, backlash or temperature effects. Simulated torque is not measured motor current.</li>
+      <li>Results come from simulation, as stated at the top; real-data results are pending. The simulated arm has rigid links and no motor, gearbox, backlash or temperature effects. Simulated torque is not measured motor current.</li>
       <li>Higher friction is one way to model a fault. It does not show that the cause is lost lubrication, and the system cannot identify causes.</li>
       <li>Only one fault type, on one joint at a time.</li>
       <li>Each test scenario has only 4–8 runs, and no confidence intervals were computed.</li>
@@ -620,7 +620,7 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
     <div class="two">
       <div class="roles">
         <div><h3>Problem and fault definition</h3><p>I posed the research question: can joint torque and tracking error alone reveal rising joint friction, without false alarms when the arm is simply heavier or faster? I chose to model the fault as a friction multiplier and fixed the anomaly definition (friction at least 1.5× its healthy value) before any data was generated.</p></div>
-        <div><h3>Simulation and data</h3><p>I specified the simulation pipeline: the arm, a controller that is blind to friction, and the healthy, fault and stress scenarios. I then ran the data generation. All 300 runs come from this simulator, and no external dataset was used.</p></div>
+        <div><h3>Simulation and data</h3><p>I specified the simulation pipeline: the arm, a controller that is blind to friction, and the healthy, fault and stress scenarios. I then ran the data generation. All 300 runs come from this simulator. I also prepared the pipeline for real robot recordings (Stage 10).</p></div>
         <div><h3>Training and evaluation</h3><p>I directed the training and evaluation design. Runs were split by experiment group so near-duplicate runs never sit on both sides. Settings and thresholds were tuned on validation data only. The model was compared against a simple error-threshold baseline, and an out-of-distribution stress test was held out and reported separately.</p></div>
         <div><h3>AI assistance</h3><p>I used Claude, an AI coding assistant, throughout the project to write and debug the code, run the experiments and draft the report, following my questions and decisions. Every number on this page is read from the project's own result files or from runs of its simulator and trained model.</p></div>
       </div>
@@ -643,7 +643,7 @@ python -m scripts.kuka_experiment</pre>
     <div class="files" id="fileList"></div>
   </section>
 
-  <footer>JointGuard AI · Tuan Anh Nguyen · simulation study of joint-friction anomaly detection on a 2-DOF arm, with a 7-DOF KUKA iiwa generalisation check. All data simulated; not validated on hardware.</footer>
+  <footer>JointGuard AI · Tuan Anh Nguyen · joint-friction anomaly detection on a 2-DOF arm, with a 7-DOF KUKA iiwa generalisation check. Validated in simulation; real robot data in preparation.</footer>
 </div>
 
 <script>

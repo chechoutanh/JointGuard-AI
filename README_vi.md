@@ -2,9 +2,9 @@
 
 Phát hiện bất thường ma sát khớp trên robot phẳng 2 bậc tự do (2-DOF) bằng **mô phỏng động lực học** và **Random Forest**.
 
-> Mọi kết quả hiện có đều từ dữ liệu mô phỏng. Pipeline đang được mở rộng để **áp dụng dữ liệu robot thật**
-> (định dạng và lệnh chạy đã sẵn, xem mục *Áp dụng dữ liệu thật*); kết quả trên dữ liệu thật sẽ được bổ sung khi có bản ghi.
-> Cho tới lúc đó, kết quả **chưa được xác nhận trên robot thật**. Phát hiện bất thường ở đây
+> Phương pháp được phát triển và kiểm chứng trên mô phỏng vật lý, nơi có thể bơm từng lỗi một và biết chính xác ma sát thật;
+> mọi kết quả dưới đây đến từ đó. Pipeline đã sẵn sàng cho **dữ liệu robot thật** (xem mục *Áp dụng dữ liệu thật*),
+> kết quả trên dữ liệu thật sẽ được bổ sung khi có bản ghi. Phát hiện bất thường ở đây
 > **không phải** dự báo thời điểm hỏng hay tuổi thọ còn lại. Dự án được xây dựng với sự hỗ trợ của trợ lý AI (Claude),
 > dưới sự hướng dẫn của TS. Nguyễn Vĩnh Hảo (ĐH Bách khoa TP.HCM) và ThS. Phùng Văn Hưng (Trường Phổ thông Năng khiếu, ĐHQG-HCM).
 
