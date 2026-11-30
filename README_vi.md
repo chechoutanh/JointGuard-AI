@@ -12,6 +12,17 @@ Phát hiện bất thường ma sát khớp trên robot phẳng 2 bậc tự do 
 - Giải thích từng giai đoạn để tự học và tự trình bày: [`docs/HUONG_DAN_HOC.md`](docs/HUONG_DAN_HOC.md)
 - Kịch bản quay video demo: [`docs/VIDEO_SCRIPT.md`](docs/VIDEO_SCRIPT.md)
 - Thí nghiệm tiếp theo, đặc trưng phần dư vật lý (residual): [`docs/RESIDUAL_EXPERIMENT.md`](docs/RESIDUAL_EXPERIMENT.md). Trên một bộ stress mới tạo sau khi đã chốt phương pháp, báo nhầm giảm từ 4,7 xuống 0,08 lần/phút khỏe và phát hiện 40/40 lỗi.
+- Kiểm tra tổng quát hoá trên tay máy 7 khớp KUKA LBR iiwa (chỉ phần phát hiện): [`docs/KUKA_EXPERIMENT.md`](docs/KUKA_EXPERIMENT.md).
+  Quy tắc phần dư vật lý được mở rộng từ 2 lên 7 khớp, chỉ chọn lại ngưỡng cảnh báo trên validation. Trên iiwa mô phỏng
+  (động lực học 3-D đầy đủ, pybullet), bộ stress giữ riêng (tải nặng hơn, chuyển động nhanh hơn và chưa từng thấy):
+
+  | KUKA iiwa, bộ stress giữ riêng | Lần chạy lỗi phát hiện được | Báo nhầm / phút khỏe | Lần chạy khỏe có báo nhầm |
+  |---|---|---|---|
+  | Quy tắc vật lý (phương pháp 2-DOF, 7 khớp) | **42 / 42** | **0,85** | 6 / 20 |
+  | Baseline sai số bám | 17 / 42 | 3,55 | 10 / 20 |
+
+  Báo nhầm chủ yếu rơi vào chuyển động điểm-tới-điểm và các khớp chịu tải lớn (khớp 2 và 4). Mô hình dùng quán tính
+  xấp xỉ từ URDF, không phải thông số đã nhận dạng của KUKA.
 - Nhật ký tiến độ và các lệnh đã chạy: [`PROGRESS.md`](PROGRESS.md)
 
 ## Cấu trúc
@@ -95,6 +106,7 @@ Mọi lệnh chạy từ thư mục gốc dự án, khi venv đang bật. Lệnh
 | Xuất dữ liệu cho trang web | `python -m scripts.export_web_demo --model models/standard --out web/demo_runs.json` |
 | Biểu đồ | `python -m scripts.make_figures --results results/standard` |
 | Báo cáo MD + Word | `python -m scripts.make_report --results results/standard --model models/standard --out reports/standard` |
+| Thí nghiệm KUKA iiwa (cần `pip install pybullet==3.2.7`, ≈5 phút trên 12 nhân) | `python -m scripts.kuka_experiment --overwrite` |
 | Mở demo | `python -m scripts.run_demo` (detector residual; thêm `--model models/standard` để xem bản gốc) |
 | Demo tự động không cửa sổ (chụp ảnh) | `python -m scripts.demo_headless_check --model models/standard` |
 
