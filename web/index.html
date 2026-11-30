@@ -251,7 +251,7 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
     <div class="top-end">
       <nav aria-label="Sections">
         <a href="#questions">Scope</a><a href="#arm">The arm</a><a href="#fault">The fault</a><a href="#hard">Why it's hard</a>
-        <a href="#features">What the AI reads</a><a href="#alarm">Alarm rule</a><a href="#diagnosis">Diagnosis</a><a href="#results">Results</a><a href="#followup">Follow-up</a><a href="#kuka">7-joint arm</a><a href="#limits">Limits</a><a href="#built">My role</a><a href="#files">Files</a>
+        <a href="#features">What the AI reads</a><a href="#alarm">Alarm rule</a><a href="#diagnosis">Diagnosis</a><a href="#results">Results</a><a href="#followup">Follow-up</a><a href="#kuka">7-joint arm</a><a href="#realdata">Real data</a><a href="#limits">Limits</a><a href="#built">My role</a><a href="#files">Files</a>
       </nav>
       <button type="button" class="theme-btn" id="themeBtn" aria-label="Switch to dark mode" title="Switch to dark mode">
         <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -264,7 +264,7 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
     <span class="label">JointGuard AI · independent research project by Tuan Anh Nguyen · advised by Dr. Nguyen Vinh Hao and M.Sc. Phung Van Hung · simulation study</span>
     <h1>Can a robot arm notice that one of its joints is getting stiff?</h1>
     <p class="lede">I simulated a two-joint robot arm from its equations of motion and trained a Random Forest that watches only joint torque and tracking error. It should raise an alarm when a joint's friction rises abnormally, and stay quiet when the arm is healthy but carries a heavier load or moves faster. Once the alarm is on, a second stage names the joint and estimates how much its friction has risen. The first model failed outside its training range; a <a href="#followup">follow-up</a> with features computed from the equations of motion cut false alarms on a fresh stress set from 4.7 to 0.08 per minute, with every fault still caught.</p>
-    <span class="sim-note"><b>Note</b> All data is simulated. Nothing here has been validated on a physical robot.</span>
+    <span class="sim-note"><b>Note</b> All results so far come from simulated data. The pipeline is ready to <a href="#realdata">take real robot recordings</a>, and real-data results will be added once they are in. Until then, nothing here has been validated on a physical robot.</span>
   </section>
 
   <div class="guide">
@@ -576,11 +576,31 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
     </div>
   </section>
 
+  <section class="step" id="realdata">
+    <div class="step-head"><span class="label">Stage 10 · Real data · in preparation</span><h2>Applying the method to real robot recordings</h2></div>
+    <div class="prose">
+      <p>The next step is to run the same pipeline on data recorded from a real arm. The code only reads files from a data folder, so real recordings in the same format go through the same split, features, training and evaluation, with no code changes. Each run needs measured joint angles and velocities, the controller's target path, and the applied joint torque (from motor current if torque is not measured directly) at 100 Hz, plus a label marking when friction is abnormal.</p>
+      <p>Two questions will be tested: do the models trained only in simulation work on real data without retraining, and how well do they do when trained on real data? The recordings have not been added yet, so the table below is empty. No number on this page comes from real data.</p>
+    </div>
+    <figure class="figure">
+      <h3>Real robot data · results pending</h3>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Set · detector</th><th class="r">Faults detected</th><th class="r">False alarms / healthy min</th><th class="r">Healthy runs with a false alarm</th><th class="r">Median delay</th></tr></thead>
+        <tbody>
+          <tr><td>Real · Random Forest trained in simulation</td><td class="r">pending</td><td class="r">pending</td><td class="r">pending</td><td class="r">pending</td></tr>
+          <tr><td>Real · physics-residual rule</td><td class="r">pending</td><td class="r">pending</td><td class="r">pending</td><td class="r">pending</td></tr>
+          <tr><td>Real · Random Forest trained on real data</td><td class="r">pending</td><td class="r">pending</td><td class="r">pending</td><td class="r">pending</td></tr>
+        </tbody>
+      </table></div>
+      <figcaption>Data format and commands: the “Applying real datasets” section of the project README.</figcaption>
+    </figure>
+  </section>
+
   <!-- 7 -->
   <section class="step" id="limits">
     <div class="step-head"><span class="label">Limits</span><h2>What this project does not show</h2></div>
     <ul class="limits">
-      <li>Every signal is simulated. The arm has rigid links and no motor, gearbox, backlash or temperature effects. Simulated torque is not measured motor current.</li>
+      <li>Every reported result is simulated; real-data results are pending. The simulated arm has rigid links and no motor, gearbox, backlash or temperature effects. Simulated torque is not measured motor current.</li>
       <li>Higher friction is one way to model a fault. It does not show that the cause is lost lubrication, and the system cannot identify causes.</li>
       <li>Only one fault type, on one joint at a time.</li>
       <li>Each test scenario has only 4–8 runs, and no confidence intervals were computed.</li>
@@ -590,7 +610,7 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
     </ul>
     <div class="prose">
       <h3>Next steps</h3>
-      <p>The physics-residual features are done for detection (see the follow-up above), and the rule carries over to a simulated 7-joint KUKA iiwa. Next: reduce false alarms on point-to-point motion and on heavily loaded joints, add point-to-point motion to training, use the friction ratio for diagnosis too, and test whether the residual still works when the nominal model is not exact, which is always the case on a real arm.</p>
+      <p>The physics-residual features are done for detection (see the follow-up above), and the rule carries over to a simulated 7-joint KUKA iiwa. Next: reduce false alarms on point-to-point motion and on heavily loaded joints, add point-to-point motion to training, use the friction ratio for diagnosis too, and run the whole pipeline on real robot recordings (format and commands ready, see <a href="#realdata">Stage 10</a>), which also tests whether the residual still works when the nominal model is not exact.</p>
     </div>
   </section>
 

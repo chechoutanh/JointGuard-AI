@@ -7,7 +7,7 @@ JointGuard AI is an independent research project by **Tuan Anh Nguyen**, advised
 1. **detect** when one joint's friction rises abnormally, without raising an alarm when a healthy arm simply carries a heavier load or moves faster, and
 2. **diagnose** the fault once the alarm is on: which joint, and roughly how much its friction has increased.
 
-> **Scope.** All data is simulated, and nothing here has been validated on a physical robot. Increased friction is one way of modelling a fault; it does not identify a physical cause. This is anomaly detection and diagnosis, not prediction of remaining useful life.
+> **Scope.** All results reported below come from simulated data. The pipeline is being extended to **real robot datasets**: the input format and the commands are fixed (see [Applying real datasets](#applying-real-datasets)), and real-data results will be added once the recordings are in. Until then, nothing here has been validated on a physical robot. Increased friction is one way of modelling a fault; it does not identify a physical cause. This is anomaly detection and diagnosis, not prediction of remaining useful life.
 
 | | |
 |---|---|
@@ -24,6 +24,7 @@ JointGuard AI is an independent research project by **Tuan Anh Nguyen**, advised
 - [Results at a glance](#results-at-a-glance)
 - [How it works](#how-it-works)
 - [Evaluation protocol](#evaluation-protocol)
+- [Applying real datasets](#applying-real-datasets)
 - [Limitations](#limitations)
 - [Repository structure](#repository-structure)
 - [Installation](#installation)
@@ -179,9 +180,60 @@ Features are strictly causal. Time, run IDs, true payload, friction values and l
 
 ---
 
+## Applying real datasets
+
+> **Status: in preparation.** The format and commands below are ready; the real recordings have not been added yet, so the results table is empty. No number in this README comes from real data.
+
+The pipeline only reads files from `data/<name>/`. A real dataset placed there in the same format as the simulated one goes through the same split, features, training and evaluation code, with nothing changed. Use a new name, for example `data/real/`.
+
+**1. Signals** — `data/real/signals/<run_id>.csv.gz`, one file per run, sampled at 100 Hz (`timing.f_sample` in the config):
+
+| Column | Meaning | Unit |
+|---|---|---|
+| `t` | time since the start of the run | s |
+| `q1_meas`, `q2_meas` | measured joint angles (`q2` relative to link 1, see [Conventions](#conventions)) | rad |
+| `qd1_meas`, `qd2_meas` | measured joint velocities | rad/s |
+| `q1_des`, `q2_des`, `qd1_des`, `qd2_des` | controller target angles and velocities | rad, rad/s |
+| `tau1_applied`, `tau2_applied` | joint torque actually applied (from motor current × torque constant × gear ratio, if torque is not measured directly) | N·m |
+| `tau1_req`, `tau2_req` | torque requested by the controller (optional; copy `tau*_applied` if unknown) | N·m |
+
+**2. Ground truth** — `data/real/truth/<run_id>.csv.gz`, same time base:
+
+| Column | Meaning |
+|---|---|
+| `t` | time, same as the signals file |
+| `label` | 1 from the moment friction is abnormal (multiplier ≥ 1.5, or a known induced fault), else 0 |
+| `fric_mult1`, `fric_mult2` | friction multiplier per joint if known (e.g. from a friction identification run), else 1.0 / NaN; used only by the diagnosis stage |
+
+**3. Manifest** — `data/real/manifest.csv`, one row per run. Required columns: `run_id`, `group_id` (runs that share a trajectory and setup; splits never separate a group), `subset` (`indomain` or `stress`), `scenario`, `fault_kind` (`none`, `abrupt` or `gradual`), `severity` (`healthy`, `mild`, `severe` or `gradual`), `fault_joint` (0 = healthy, 1 or 2), `t_onset` and `t_label` (seconds, `inf` for healthy runs). Copy the header of [`data/standard/manifest.csv`](data/standard/manifest.csv) and leave simulation-only columns empty.
+
+**4. Run** the usual steps on the new folder:
+
+```bash
+python -m scripts.make_splits --data data/real
+python -m scripts.build_features --data data/real
+# a) apply the models trained in simulation (sim-to-real transfer)
+python -m scripts.evaluate --data data/real --model models/standard --tag real_transfer
+# b) or train and evaluate on the real data itself
+python -m scripts.train --data data/real --tag real
+python -m scripts.evaluate --data data/real --model models/real --tag real
+```
+
+If the real arm differs from the simulated one (link lengths, masses, friction), put its parameters in a copy of `configs/default.json` and pass it with `--config` (supported by `make_splits`, `build_features`, `build_residual_features` and `train`). The physics-residual detector needs them; the original features do not.
+
+**Results on real data** (to be filled in from `results/real*/`):
+
+| Set | Detector | Faulty runs detected | False alarms / healthy min | Healthy runs with a false alarm | Median delay |
+|---|---|---|---|---|---|
+| Real, sim-trained models | Random Forest | pending | pending | pending | pending |
+| Real, sim-trained models | Physics-residual rule | pending | pending | pending | pending |
+| Real, trained on real data | Random Forest | pending | pending | pending | pending |
+
+---
+
 ## Limitations
 
-- 100 % simulated. The arm has rigid links and no motor, gearbox, backlash or temperature effects. Torque is a simulated signal, not measured motor current.
+- All reported results are simulated; real-data results are pending (see [Applying real datasets](#applying-real-datasets)). The simulated arm has rigid links and no motor, gearbox, backlash or temperature effects. Torque is a simulated signal, not measured motor current.
 - One fault type (friction), on one joint at a time.
 - The controller knows the exact nominal parameters of the arm.
 - Each test scenario has 4–8 runs, and no confidence intervals are computed.
@@ -219,6 +271,7 @@ src/
   report.py, report_en.py   auto-generated reports (Vietnamese / English)
 scripts/                    runnable steps: python -m scripts.<name>
 tests/                      pytest suite
+data/real/                  real robot recordings, same format (to be added; see Applying real datasets)
 data/<name>/                manifest.csv, split_manifest.csv, generation_info.json
                             (signals/, truth/, features/ are regenerated locally, see below)
 models/standard/            trained detector, baseline and diagnosis models + model card
@@ -363,7 +416,8 @@ Retraining or re-evaluating needs those regenerated files. The demo, the web pag
 - ~~Add physics-residual features and re-test on a fresh stress set.~~ Done for detection, see [`docs/RESIDUAL_EXPERIMENT.md`](docs/RESIDUAL_EXPERIMENT.md). Next: retrain the diagnosis stage on them, add point-to-point motion to training, and wire the residual detector into the demos.
 - Detect out-of-range operating conditions and report "uncertain" instead of raising an alarm.
 - ~~Check that the method carries over to a 7-joint arm.~~ Done in simulation for detection on a KUKA iiwa, see [`docs/KUKA_EXPERIMENT.md`](docs/KUKA_EXPERIMENT.md). Next: reduce false alarms on point-to-point motion and on heavily loaded joints, then test on a fresh stress set.
-- Model motors and gearboxes, and compare with data from a real arm.
+- Add the real robot recordings to `data/real/` and fill in the real-data results (format and commands ready, see [Applying real datasets](#applying-real-datasets)).
+- Model motors and gearboxes in the simulator, to narrow the sim-to-real gap.
 - Use run-to-failure data to study gradual degradation, the evidence needed for wear estimation.
 - Add group-wise bootstrap confidence intervals and cross-validation.
 

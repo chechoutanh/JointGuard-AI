@@ -2,7 +2,9 @@
 
 Phát hiện bất thường ma sát khớp trên robot phẳng 2 bậc tự do (2-DOF) bằng **mô phỏng động lực học** và **Random Forest**.
 
-> Toàn bộ dữ liệu được tạo bằng mô phỏng. Kết quả **chưa được xác nhận trên robot thật**. Phát hiện bất thường ở đây
+> Mọi kết quả hiện có đều từ dữ liệu mô phỏng. Pipeline đang được mở rộng để **áp dụng dữ liệu robot thật**
+> (định dạng và lệnh chạy đã sẵn, xem mục *Áp dụng dữ liệu thật*); kết quả trên dữ liệu thật sẽ được bổ sung khi có bản ghi.
+> Cho tới lúc đó, kết quả **chưa được xác nhận trên robot thật**. Phát hiện bất thường ở đây
 > **không phải** dự báo thời điểm hỏng hay tuổi thọ còn lại. Dự án được xây dựng với sự hỗ trợ của trợ lý AI (Claude),
 > dưới sự hướng dẫn của TS. Nguyễn Vĩnh Hảo (ĐH Bách khoa TP.HCM) và ThS. Phùng Văn Hưng (Trường Phổ thông Năng khiếu, ĐHQG-HCM).
 
@@ -53,6 +55,33 @@ models/<tag>/             model_bundle.joblib, baseline.json, model_card.json, t
 results/<tag>/            metrics.json, bảng theo cửa sổ/lần chạy, figures/
 reports/<tag>/            report_vi.md, report_vi.docx, figures/
 ```
+
+## Áp dụng dữ liệu thật
+
+> **Trạng thái: đang chuẩn bị.** Định dạng và lệnh dưới đây đã sẵn sàng; dữ liệu thật chưa được thêm, nên bảng kết quả còn trống.
+> Chưa có con số nào trong README này đến từ dữ liệu thật.
+
+Pipeline chỉ đọc file trong `data/<tên>/`. Đặt dữ liệu thật vào `data/real/` đúng định dạng của dữ liệu mô phỏng thì các bước
+chia tập, đặc trưng, huấn luyện và đánh giá chạy y nguyên, không cần sửa code.
+
+- `data/real/signals/<run_id>.csv.gz`, 100 Hz: `t`, `q1_meas`, `q2_meas`, `qd1_meas`, `qd2_meas`, `q1_des`, `q2_des`,
+  `qd1_des`, `qd2_des`, `tau1_applied`, `tau2_applied` (và `tau1_req`, `tau2_req`, nếu không có thì chép từ `tau*_applied`).
+  Mô-men có thể tính từ dòng động cơ × hằng số mô-men × tỉ số truyền.
+- `data/real/truth/<run_id>.csv.gz`: `t`, `label` (1 khi ma sát bất thường, hệ số ≥ 1,5 hoặc lỗi được gây có chủ đích),
+  `fric_mult1`, `fric_mult2` (nếu biết; chỉ dùng cho chẩn đoán).
+- `data/real/manifest.csv`: `run_id`, `group_id`, `subset` (`indomain`/`stress`), `scenario`, `fault_kind`
+  (`none`/`abrupt`/`gradual`), `severity`, `fault_joint` (0, 1, 2), `t_onset`, `t_label` (`inf` nếu khỏe).
+  Chép tiêu đề từ `data/standard/manifest.csv`, cột chỉ có ở mô phỏng để trống.
+
+```bash
+python -m scripts.make_splits --data data/real
+python -m scripts.build_features --data data/real
+python -m scripts.evaluate --data data/real --model models/standard --tag real_transfer   # mô hình huấn luyện trên mô phỏng
+python -m scripts.train --data data/real --tag real                                       # hoặc huấn luyện trên dữ liệu thật
+python -m scripts.evaluate --data data/real --model models/real --tag real
+```
+
+Chi tiết từng cột và bảng kết quả (đang để trống): xem mục *Applying real datasets* trong [`README.md`](README.md#applying-real-datasets).
 
 ## Quy ước (conventions)
 
