@@ -2,7 +2,8 @@
 
   python -m scripts.bootstrap_ci
 
-Statistics only, on the per-run results already saved in results/: nothing is retrained or re-scored.
+Statistics only, on the per-run results saved in results/: nothing is retrained.
+The stress3 physics-rule and baseline files come from scripts.rescore_stress3.
 Faulty and healthy runs are resampled separately, so every replicate keeps the designed run counts.
   unit = run    every run is drawn independently
   unit = group  whole experiment groups are drawn (simulated and KUKA runs come in pairs sharing a group_id)
@@ -11,8 +12,6 @@ When every run (or no run) is a success the bootstrap interval has zero width, s
 (Clopper-Pearson) interval over runs is given in exact_low / exact_high.
 Output: results/bootstrap_ci.csv
 """
-import json
-
 import numpy as np
 import pandas as pd
 
@@ -27,6 +26,8 @@ COLUMNS = ["table", "set", "detector", "unit", "metric", "count", "n", "estimate
 SOURCES = [
     (1, "stress3", "rf_residual", "residual/runs_stress3_residual.csv", "stress3"),
     (1, "stress3", "rf_original", "residual/runs_stress3_original.csv", "stress3"),
+    (1, "stress3", "physics_rule", "residual/runs_stress3_physics_rule.csv", "stress3"),
+    (1, "stress3", "baseline", "residual/runs_stress3_baseline.csv", "stress3"),
     (2, "kuka_test", "physics_rule", "kuka/runs_test_physics_rule.csv", "kuka"),
     (2, "kuka_test", "error_baseline", "kuka/runs_test_error_baseline.csv", "kuka"),
     (2, "kuka_stress", "physics_rule", "kuka/runs_stress_physics_rule.csv", "kuka"),
@@ -83,16 +84,6 @@ def run_rows(runs, unit, rng):
     ]
 
 
-def count_rows(s, rng):
-    """Only totals were saved: yes/no metrics are still fully determined by their counts, the others are not."""
-    out = []
-    for metric, count, n in (("detection_rate", s["n_detected"], s["n_fault_runs"]),
-                             ("healthy_runs_with_false_alarm", s["healthy_runs_with_false_alarm"],
-                              s["n_healthy_runs"])):
-        out.append(proportion(metric, np.arange(n) < count, resample(np.arange(n), rng)))
-    return out
-
-
 def main():
     rows = []
     for table, name, det, path, data in SOURCES:
@@ -102,13 +93,7 @@ def main():
         for unit in ("run", "group"):
             for m in run_rows(runs, unit, np.random.default_rng(SEED)):
                 rows.append({"table": table, "set": name, "detector": det, "unit": unit, **m})
-    # results/residual/ has no per-run file for these two detectors, only the totals in metrics.json
-    metrics = json.loads((RESULTS / "residual" / "metrics.json").read_text(encoding="utf-8"))
-    for det in ("physics_rule", "baseline"):
-        for m in count_rows(metrics[det]["stress3"], np.random.default_rng(SEED)):
-            rows.append({"table": 1, "set": "stress3", "detector": det, "unit": "run", **m})
     out = pd.DataFrame(rows, columns=COLUMNS).astype({"count": "Int64", "n": "Int64"})
-    out = out.sort_values("table", kind="stable")
     out.to_csv(RESULTS / "bootstrap_ci.csv", index=False, float_format="%.4f")
     print(out.drop(columns="table").to_string(index=False, float_format="%.3f"))
 
