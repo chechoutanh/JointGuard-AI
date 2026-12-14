@@ -604,7 +604,7 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
       <li>Apart from Stage 10, results come from simulation. Real data so far is 80 runs on one arm and one trajectory, recorded at 10 Hz. The simulated arm has rigid links and no motor, gearbox, backlash or temperature effects. Simulated torque is not measured motor current.</li>
       <li>Higher friction is one way to model a fault. It does not show that the cause is lost lubrication, and the system cannot identify causes.</li>
       <li>Only one fault type, on one joint at a time.</li>
-      <li>Each test scenario has only 4–8 runs, and no confidence intervals were computed.</li>
+      <li>The test sets are small, so the rates are uncertain. Bootstrap 95% intervals by run on the fresh stress3 set: the residual Random Forest raised 0.08 false alarms per healthy minute (0.00–0.25) and the original one 4.74 (4.01–5.49). Its lead over the physics-only rule, 0.41 (0.08–0.84), is not conclusive. On the real arm, 12 of 12 faults detected is compatible with a true rate as low as 74% (exact interval).</li>
       <li>The original model does not generalise to heavier loads or faster motion than it was trained on. The residual detector largely fixes this for detection, but it still raises occasional false alarms on point-to-point motion, and the diagnosis stage was not retrained on it.</li>
       <li>The diagnosis names a joint and a friction level, not a cause. On a false alarm it is wrong too, and its friction estimate is typically off by 0.2–0.4× within the training range and more outside it.</li>
       <li>This is anomaly detection. It does not predict when a part will fail or how much life it has left.</li>
