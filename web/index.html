@@ -103,10 +103,15 @@ main:focus { outline: none; } /* focus target of the skip link, not a control */
 .hero p.lede { font-size: 1.12rem; color: var(--ink); }
 .hero .sim-note { color: var(--truth-ink); background: var(--truth); padding: 8px 12px; border-radius: 4px; font-size: .9rem; max-width: 80ch; }
 .hero .sim-note a { color: inherit; }
+@media (min-width: 861px) {
+  .hero { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 36px; }
+  .hero > .label, .hero > h1 { grid-column: 1 / -1; }
+  .hero .sim-note { align-self: start; }
+}
 
 /* viewing guide */
 .guide { display: grid; gap: 12px; margin-bottom: 14px; }
-.guide ol { margin: 0; padding: 0; list-style: none; counter-reset: g; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.guide ol { margin: 0; padding: 0; list-style: none; counter-reset: g; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 28px; }
 .guide li { counter-increment: g; position: relative; padding-left: 2.4rem; min-width: 0; font-size: .9rem; line-height: 1.55; color: var(--muted); }
 .guide li::before { content: counter(g); position: absolute; left: 0; top: 0; font: 700 .8rem/1.7rem var(--f-mono); width: 1.7rem; height: 1.7rem; text-align: center; border-radius: 50%; background: var(--ink); color: var(--surface); }
 .guide li b { color: var(--ink); font-weight: 600; }
@@ -162,18 +167,21 @@ section.step { padding-block: 56px 8px; display: grid; gap: 22px; border-top: 1p
 .step-head { display: grid; gap: 10px; }
 .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
 .prose { display: grid; gap: 14px; }
-.figure { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
 .figure figcaption { font-size: .85rem; color: var(--muted); }
 .eq { font: 400 1rem/1.5 var(--f-body); background: var(--sunk); padding: 6px 14px; border-radius: 6px; overflow-x: auto; overflow-y: hidden; }
 .eq mjx-container[display="true"] { margin: .6em 0 !important; }
 
-.files { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
-.file { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 4px; min-width: 0; text-decoration: none; color: var(--ink); }
-a.file:hover { border-color: var(--ink); }
+.files { border-top: 1px solid var(--line); }
+.file { display: grid; grid-template-columns: 19rem minmax(0, 1fr) auto; gap: 4px 20px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink); }
+.file:hover b { text-decoration: underline; }
 .file b { font-weight: 600; }
-.file span { font-size: .86rem; color: var(--muted); overflow-wrap: anywhere; }
+.file span { font-size: .9rem; color: var(--muted); overflow-wrap: anywhere; }
 .file em { font: 500 .78rem var(--f-mono); font-style: normal; color: var(--j1); }
-.file.empty em { color: var(--muted); }
+@media (max-width: 860px) {
+  .file { grid-template-columns: minmax(0, 1fr) auto; }
+  .file span { grid-column: 1 / -1; grid-row: 2; }
+}
 .tbl-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: .88rem; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); }
@@ -189,11 +197,13 @@ td.r, th.r { text-align: right; }
 .slider-row input { flex: 1 1 180px; accent-color: var(--alarm); }
 canvas.fig { width: 100%; display: block; }
 
-.toggle { display: inline-flex; background: var(--sunk); border-radius: 6px; padding: 3px; gap: 3px; }
+.toggle { justify-self: start; display: inline-flex; background: var(--sunk); border-radius: 6px; padding: 3px; gap: 3px; }
 .toggle button { font: 500 .85rem var(--f-body); border: 0; background: transparent; color: var(--ink); padding: 5px 12px; border-radius: 4px; cursor: pointer; }
 .toggle button[aria-pressed="true"] { background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
 .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .82rem; color: var(--muted); }
 .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+
+.legend i.tri { border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 
 .never { display: flex; flex-wrap: wrap; gap: 6px; }
 .never span { font: 500 .78rem var(--f-mono); padding: 3px 8px; border-radius: 4px; background: var(--sunk); color: var(--muted); text-decoration: line-through; }
@@ -203,7 +213,7 @@ canvas.fig { width: 100%; display: block; }
 .imp-row .bar { height: 10px; border-radius: 2px; }
 .imp-row .v { font-family: var(--f-mono); text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
 
-.strip { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 150px; padding-top: 18px; }
+.strip { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 168px; padding-top: 36px; } /* 132px of bars, see buildStrip */
 .strip .w { flex: 1 1 0; min-width: 0; position: relative; height: 100%; display: flex; align-items: flex-end; }
 .strip .w i { display: block; width: 100%; border-radius: 2px 2px 0 0; background: var(--line); }
 .strip .w.pos i { background: var(--score); }
@@ -211,8 +221,9 @@ canvas.fig { width: 100%; display: block; }
 .strip .w em { position: absolute; top: -16px; left: 0; right: 0; text-align: center; font: 500 .62rem var(--f-mono); font-style: normal; color: var(--muted); }
 .strip .thr { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--warn); pointer-events: none; }
 .strip .mark { position: absolute; top: 0; bottom: 0; border-left: 1.5px solid var(--ink); pointer-events: none; }
-.strip .mark span { position: absolute; top: -2px; left: 4px; font: 500 .7rem var(--f-mono); white-space: nowrap; background: var(--surface); padding: 0 3px; }
-.strip-axis { display: flex; justify-content: space-between; font: .72rem var(--f-mono); color: var(--muted); }
+.strip .mark span { position: absolute; top: 0; left: 4px; font: 500 .7rem var(--f-mono); white-space: nowrap; background: var(--surface); padding: 0 3px; }
+.strip-axis { display: flex; justify-content: space-between; gap: 12px; text-align: center; font: .72rem var(--f-mono); color: var(--muted); }
+.strip-axis span:nth-child(odd) { white-space: nowrap; }
 
 .results { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
 .res-block { display: grid; gap: 10px; }
@@ -242,7 +253,6 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
 @media (max-width: 520px) {
   .readouts { grid-template-columns: minmax(0, 1fr); }
   .timing { grid-template-columns: minmax(0, 1fr); }
-  figure.figure { margin-inline: 0; } /* the browser default takes 80px */
   .imp-row { grid-template-columns: minmax(0, 1fr) 3rem; }
   .imp-row .bar-wrap { grid-column: 1 / -1; grid-row: 2; }
 }
@@ -254,14 +264,15 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
   .transport input[type=range], .slider-row input { height: 44px; }
   .top nav a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
 }
-/* The section links fold behind one labelled button. */
-@media (max-width: 860px) {
+/* Below this width the links no longer fit on one row, so they fold behind one labelled button. */
+@media (max-width: 1160px) {
   .menu-btn { display: inline-flex; align-items: center; }
   .top { padding-block: 10px; }
   .top-end { display: contents; }
   .top b { margin-right: auto; }
   .top nav { display: none; order: 1; flex-basis: 100%; grid-template-columns: 1fr 1fr; gap: 0 14px; font-size: 1rem; }
   .top nav.open { display: grid; }
+  .top nav a { display: inline-flex; align-items: center; min-height: 44px; }
 }
 /* Shown only where a result table is wider than its frame. */
 .tbl-hint { display: none; font-size: .8rem; color: var(--muted); }
@@ -279,7 +290,7 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
       <button type="button" class="btn ghost menu-btn" id="menuBtn" aria-expanded="false" aria-controls="nav">Sections</button>
       <nav aria-label="Sections" id="nav">
         <a href="#questions">Scope</a><a href="#arm">The arm</a><a href="#fault">The fault</a><a href="#hard">Why it's hard</a>
-        <a href="#features">What the AI reads</a><a href="#alarm">Alarm rule</a><a href="#diagnosis">Diagnosis</a><a href="#results">Results</a><a href="#followup">Follow-up</a><a href="#kuka">7-joint arm</a><a href="#realdata">Real data</a><a href="#limits">Limits</a><a href="#built">My role</a><a href="#files">Files</a>
+        <a href="#features">Inputs</a><a href="#alarm">Alarm rule</a><a href="#diagnosis">Diagnosis</a><a href="#results">Results</a><a href="#followup">Follow-up</a><a href="#kuka">7-joint arm</a><a href="#realdata">Real data</a><a href="#limits">Limits</a><a href="#built">My role</a><a href="#files">Files</a>
       </nav>
       <button type="button" class="theme-btn" id="themeBtn" aria-label="Switch to dark mode" title="Switch to dark mode">
         <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -444,10 +455,10 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
       <figure class="figure" style="margin:0">
         <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
           <span class="toggle" role="group" aria-label="Joint" id="jointToggle"><button type="button" data-j="2" aria-pressed="true">Joint 2</button><button type="button" data-j="1" aria-pressed="false">Joint 1</button></span>
-          <div class="legend"><span><i style="background:var(--ok)"></i>healthy, 0.5 kg</span><span><i style="background:var(--j1)"></i>healthy, 2.0 kg</span><span><i style="background:var(--alarm)"></i>friction ×3</span></div>
+          <div class="legend"><span><i style="background:var(--ok)"></i>healthy, 0.5 kg</span><span><i style="background:var(--j1)"></i>healthy, 2.0 kg</span><span><i class="tri" style="background:var(--alarm)"></i>friction ×3</span></div>
         </div>
         <canvas class="fig" id="cScatter" style="height:300px" role="img" aria-label="Scatter of torque RMS against direction-weighted tracking error"></canvas>
-        <figcaption id="scatterCap">Each dot is one window. x: torque RMS. y: mean tracking error weighted by the direction of target motion. Friction windows are taken from 1 s after the fault.</figcaption>
+        <figcaption id="scatterCap">Each mark is one window. x: torque RMS. y: mean tracking error weighted by the direction of target motion. Friction windows are taken from 1 s after the fault.</figcaption>
       </figure>
     </div>
   </section>
@@ -632,6 +643,7 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
   <!-- 7 -->
   <section class="step" id="limits">
     <div class="step-head"><h2>What this project does not show</h2></div>
+    <div class="two">
     <ul class="limits">
       <li>Apart from Stage 10, results come from simulation. Real data so far is 80 runs on one arm and one trajectory, recorded at 10 Hz. The simulated arm has rigid links and no motor, gearbox, backlash or temperature effects. Simulated torque is not measured motor current.</li>
       <li>Higher friction is one way to model a fault. It does not show that the cause is lost lubrication, and the system cannot identify causes.</li>
@@ -644,6 +656,7 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
     <div class="prose">
       <h3>Next steps</h3>
       <p>The physics-residual features are done for detection (see the follow-up above), and the rule carries over to a simulated 7-joint KUKA iiwa. Next: reduce false alarms on point-to-point motion and on heavily loaded joints, add point-to-point motion to training, use the friction ratio for diagnosis too, and run the physics-residual rule on the real Yaskawa recordings once that arm's parameters are known (see <a href="#realdata">Stage 10</a>), which also tests whether the residual still works when the nominal model is not exact.</p>
+    </div>
     </div>
   </section>
 
@@ -902,7 +915,7 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]], displayMath: [["\\[", "\
   function drawFriction() {
     const m = +$("multSlider").value; $("multVal").textContent = "× " + m.toFixed(1);
     const [g, w, h] = fit($("cFric")); g.clearRect(0, 0, w, h);
-    const L = 44, R = 8, T = 8, B = 26, iw = w - L - R, ih = h - T - B, vmax = 1.5, tmax = 4 * (2 * vmax + 3) * 1.02;
+    const L = 46, R = 14, T = 8, B = 36, iw = w - L - R, ih = h - T - B, vmax = 1.5, tmax = 4 * (2 * vmax + 3) * 1.02;
     const X = v => L + (v + vmax) / (2 * vmax) * iw, Y = f => T + ih / 2 - f / tmax * ih / 2;
     const f = (v, k) => k * (2.0 * v + 3.0 * Math.tanh(v / .02));
     g.strokeStyle = css("--line"); g.fillStyle = css("--muted"); g.font = "10px " + css("--f-mono"); g.lineWidth = 1;
@@ -910,7 +923,8 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]], displayMath: [["\\[", "\
     for (const v of niceTicks(-tmax, tmax, 4)) { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(L + iw, Y(v)); g.stroke(); g.fillText(v, L - 5, Y(v)); }
     g.textAlign = "center"; g.textBaseline = "top";
     for (const v of [-1.5, -1, -.5, 0, .5, 1, 1.5]) g.fillText(v, X(v), T + ih + 4);
-    g.fillText("joint speed [rad/s]  ·  friction torque [N·m]", L + iw / 2, T + ih + 14);
+    g.fillText("joint speed [rad/s]", L + iw / 2, T + ih + 20);
+    g.save(); g.translate(11, T + ih / 2); g.rotate(-Math.PI / 2); g.fillText("friction torque [N·m]", 0, -6); g.restore();
     for (const [k, col, lw] of [[1, css("--muted"), 1.6], [m, css("--alarm"), 2.2]]) {
       g.strokeStyle = col; g.lineWidth = lw; g.beginPath();
       for (let i = 0; i <= 300; i++) { const v = -vmax + 2 * vmax * i / 300, x = X(v), y = Y(f(v, k)); i ? g.lineTo(x, y) : g.moveTo(x, y); }
@@ -926,14 +940,14 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]], displayMath: [["\\[", "\
     g.textAlign = "right"; g.textBaseline = "middle";
     for (const v of [1, 2, 3]) { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(L + iw, Y(v)); g.stroke(); g.fillText("×" + v, L - 5, Y(v)); }
     g.textAlign = "center"; g.textBaseline = "top";
-    for (let s = 0; s <= 30; s += 5) g.fillText(s + " s", X(s), T + ih + 5);
+    for (let s = 0; s <= 30; s += 5) g.fillText(s + " s", Math.min(X(s), L + iw - 12), T + ih + 5);
     g.strokeStyle = css("--warn"); g.setLineDash([5, 4]); g.beginPath(); g.moveTo(L, Y(1.5)); g.lineTo(L + iw, Y(1.5)); g.stroke(); g.setLineDash([]);
     for (const [sc, col, idx] of [[a, css("--j2"), 12], [b, css("--j1"), 11]]) {
       g.strokeStyle = col; g.lineWidth = 2.2; g.beginPath();
       sc.rows.forEach((r, i) => i ? g.lineTo(X(r[0]), Y(r[idx])) : g.moveTo(X(r[0]), Y(r[idx]))); g.stroke();
     }
     g.textAlign = "left"; g.textBaseline = "bottom"; g.font = "11px " + css("--f-body");
-    g.fillStyle = css("--j2"); g.fillText("sudden, joint 2", X(12.4), Y(3) - 3);
+    g.fillStyle = css("--j2"); g.fillText("sudden, joint 2", X(19), Y(3) + 17);
     g.fillStyle = css("--j1"); g.fillText("gradual, joint 1", X(19), Y(3.5) - 3);
   }
 
@@ -945,9 +959,9 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]], displayMath: [["\\[", "\
     const groups = [
       { sc: get("healthy"), col: css("--ok"), sel: () => true },
       { sc: get("heavy"), col: css("--j1"), sel: () => true },
-      { sc: get(joint === 1 ? "abrupt_j1" : "abrupt_j2"), col: css("--alarm"), sel: w => w[0] >= 13 }
+      { sc: get(joint === 1 ? "abrupt_j1" : "abrupt_j2"), col: css("--alarm"), tri: true, sel: w => w[0] >= 13 }
     ];
-    const pts = groups.map(gr => ({ col: gr.col, p: gr.sc.windows.filter((w, i) => i % 2 === 0 && gr.sel(w)).map(w => [w[fi[0]], w[fi[1]] * 1000]) }));
+    const pts = groups.map(gr => ({ col: gr.col, tri: gr.tri, p: gr.sc.windows.filter((w, i) => i % 2 === 0 && gr.sel(w)).map(w => [w[fi[0]], w[fi[1]] * 1000]) }));
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (const g of pts) for (const [x, y] of g.p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const px = (x1 - x0) * .06, py = (y1 - y0) * .06; x0 -= px; x1 += px; y0 = Math.min(0, y0 - py); y1 += py;
@@ -961,7 +975,7 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]], displayMath: [["\\[", "\
     for (const v of niceTicks(x0, x1, 6)) { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), T + ih); g.stroke(); g.fillText(v, X(v), T + ih + 4); }
     g.fillText("joint " + joint + " torque RMS [N·m]", L + iw / 2, T + ih + 20);
     g.save(); g.translate(11, T + ih / 2); g.rotate(-Math.PI / 2); g.fillText("error along motion [mrad]", 0, -6); g.restore();
-    for (const gr of pts) { g.fillStyle = gr.col; g.globalAlpha = .6; for (const [x, y] of gr.p) { g.beginPath(); g.arc(X(x), Y(y), 2.6, 0, 7); g.fill(); } }
+    for (const gr of pts) { g.fillStyle = gr.col; g.globalAlpha = .6; for (const [x, y] of gr.p) { g.beginPath(); if (gr.tri) { g.moveTo(X(x), Y(y) - 3.8); g.lineTo(X(x) + 3.6, Y(y) + 2.8); g.lineTo(X(x) - 3.6, Y(y) + 2.8); } else g.arc(X(x), Y(y), 2.6, 0, 7); g.fill(); } }
     g.globalAlpha = 1;
   }
 
@@ -990,8 +1004,8 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]], displayMath: [["\\[", "\
       html += `<span class="${cls}" title="t = ${w[0].toFixed(1)} s, score ${w[1].toFixed(2)}">${lbl}<i style="height:${Math.max(2, w[1] * 100)}%"></i></span>`;
     });
     const span = W[W.length - 1][0] - W[0][0], pct = tt => ((tt - W[0][0]) / span * (1 - 1 / W.length) + .5 / W.length) * 100;
-    html += `<span class="thr" style="bottom:${thr * (150 - 18)}px"></span>`;
-    html += `<span class="mark" style="left:${pct(sc.t_label)}%"><span>fault (label = 1)</span></span>`;
+    html += `<span class="thr" style="bottom:${thr * 132}px"></span>`;
+    html += `<span class="mark" style="left:${pct(sc.t_label)}%"><span>fault</span></span>`;
     html += `<span class="mark" style="left:${pct(tA)}%;border-color:var(--alarm)"><span style="color:var(--alarm)">alarm on</span></span>`;
     $("strip").innerHTML = html;
     $("stripAxis").innerHTML = `<span>${W[0][0].toFixed(1)} s</span><span>one bar = one 0.1 s update · height = score</span><span>${W[W.length - 1][0].toFixed(1)} s</span>`;
