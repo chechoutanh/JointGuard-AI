@@ -242,7 +242,7 @@ The models trained only in simulation do not transfer: they raise alarms on ever
 - Real data is limited to 80 runs on one arm and one trajectory, sampled at 10 Hz, and diagnosis is not yet tested on it (see [Applying real datasets](#applying-real-datasets)). The simulated arm has rigid links and no motor, gearbox, backlash or temperature effects. Torque is a simulated signal, not measured motor current.
 - One fault type (friction), on one joint at a time.
 - The controller knows the exact nominal parameters of the arm.
-- Each test scenario has 4–8 runs, and no confidence intervals are computed.
+- The test sets are small (4–8 runs per simulated scenario), so intervals are wide. Bootstrap 95% confidence intervals are in [`results/bootstrap_ci.csv`](results/bootstrap_ci.csv) (`python -m scripts.bootstrap_ci`). On stress3 the residual Random Forest's lower false-alarm rate compared with the physics-only rule is not conclusive.
 - The original models do not generalise to loads and speeds outside the training range. The residual features largely fix this in simulation, but only for detection, and still fail sometimes on point-to-point motion (see [`docs/RESIDUAL_EXPERIMENT.md`](docs/RESIDUAL_EXPERIMENT.md)).
 - The diagnosis gives a joint and a friction level, not a cause. Its estimate is compressed toward the middle of the range.
 - The KUKA iiwa check uses approximate URDF inertias, not KUKA's identified parameters. It still assumes the same model in the plant and the detector, and covers detection only ([`docs/KUKA_EXPERIMENT.md`](docs/KUKA_EXPERIMENT.md)).
@@ -425,7 +425,7 @@ Retraining or re-evaluating needs those regenerated files. The demo, the web pag
 - Add the real robot recordings to `data/real/` and fill in the real-data results (format and commands ready, see [Applying real datasets](#applying-real-datasets)).
 - Model motors and gearboxes in the simulator, to narrow the sim-to-real gap.
 - Use run-to-failure data to study gradual degradation, the evidence needed for wear estimation.
-- Add group-wise bootstrap confidence intervals and cross-validation.
+- Add group-wise cross-validation.
 
 ---
 

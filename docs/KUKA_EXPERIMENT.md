@@ -92,7 +92,7 @@ joint barely changes its tracking error when friction rises.
 - Motors, gearboxes, joint elasticity and torque-sensor dynamics are not modelled. The real iiwa has
   joint torque sensors, which would make the residual easier, not harder.
 - Detection only. The friction ratio already points at the faulty joint, but diagnosis was not evaluated.
-- 62 test and 62 stress runs, without confidence intervals.
+- 62 test and 62 stress runs. Bootstrap 95% intervals: `results/bootstrap_ci.csv`.
 - One idea that was *not* tried, to keep stress held out: normalising the ratio per joint by the torque it
   carries, or ignoring windows with stops. Any such change needs a fresh stress set.
 

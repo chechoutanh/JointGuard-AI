@@ -100,7 +100,7 @@ features alone.
 - Only the detector was re-done. The diagnosis stage (which joint, how much) was not retrained
   on residual features, although `fric_ratio_j` is already a direct estimate of the multiplier.
 - The old stress split and stress2 influenced the method. Only stress3 (60 runs) is fully
-  held out, and no confidence intervals are computed.
+  held out. Bootstrap 95% intervals: `results/bootstrap_ci.csv`.
 - The forest is not wired into the desktop or web demo; they still use the standard model.
 
 ## Reproduce
