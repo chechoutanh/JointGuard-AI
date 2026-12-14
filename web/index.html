@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>JointGuard AI</title>
-<meta name="description" content="Detecting abnormal joint friction on a 2-joint robot arm with a Random Forest and physics-residual features, without false alarms when the arm is simply loaded or fast, plus a detection check on a 7-joint KUKA iiwa. Validated in simulation; real robot data next.">
+<meta name="description" content="Detecting abnormal joint friction on a 2-joint robot arm with a Random Forest and physics-residual features, and testing whether the detector stays quiet when the arm is only loaded or fast. Validated in simulation, checked on a simulated 7-joint KUKA iiwa, with first results on a real Yaskawa arm.">
 <script>
 /* Apply the saved theme before first paint so there is no flash. */
 try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
@@ -68,10 +68,13 @@ p { margin: 0; max-width: 66ch; }
 a { color: var(--j1); }
 code, .mono { font-family: var(--f-mono); font-size: .88em; }
 .num { font-variant-numeric: tabular-nums; }
-.label {
-  font: 500 .72rem/1.2 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
-}
+.label { font: 500 .85rem/1.4 var(--f-body); color: var(--muted); }
+/* Only the numbered pipeline stages use the instrument-style caps. */
+.step-head .label { font: 500 .72rem/1.2 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; }
 :focus-visible { outline: 2px solid var(--j1); outline-offset: 2px; }
+.skip { position: absolute; left: 16px; top: -60px; z-index: 1; background: var(--ink); color: var(--surface); padding: 10px 16px; border-radius: 6px; }
+.skip:focus { top: 8px; }
+main:focus { outline: none; } /* focus target of the skip link, not a control */
 
 /* top bar */
 .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding-block: 18px; border-bottom: 1px solid var(--line); }
@@ -84,6 +87,7 @@ code, .mono { font-family: var(--f-mono); font-size: .88em; }
   display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; flex: none;
   background: var(--sunk); color: var(--ink); border: 1px solid var(--line); border-radius: 50%; cursor: pointer; padding: 0;
 }
+.menu-btn { display: none; }
 .theme-btn:hover { border-color: var(--ink); }
 .theme-btn svg { width: 17px; height: 17px; }
 .theme-btn .i-sun { display: none; }
@@ -97,7 +101,8 @@ code, .mono { font-family: var(--f-mono); font-size: .88em; }
 /* hero */
 .hero { display: grid; gap: 18px; padding-block: 44px 26px; }
 .hero p.lede { font-size: 1.12rem; color: var(--ink); }
-.hero .sim-note { display: inline-flex; gap: 8px; align-items: baseline; color: var(--truth-ink); background: var(--truth); padding: 6px 10px; border-radius: 4px; font-size: .9rem; max-width: max-content; }
+.hero .sim-note { color: var(--truth-ink); background: var(--truth); padding: 8px 12px; border-radius: 4px; font-size: .9rem; max-width: 80ch; }
+.hero .sim-note a { color: inherit; }
 
 /* viewing guide */
 .guide { display: grid; gap: 12px; margin-bottom: 14px; }
@@ -140,7 +145,7 @@ code, .mono { font-family: var(--f-mono); font-size: .88em; }
 .status.s-warm { color: var(--muted); } .status.s-ok { color: var(--ok); }
 .status.s-sus { color: var(--warn); } .status.s-alarm { color: var(--alarm); }
 .kv { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; font-size: .86rem; }
-.kv dt { color: inherit; opacity: .75; } .kv dd { margin: 0; font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.ai .kv dt { color: var(--muted); } .kv dd { margin: 0; font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
 
 .transport { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .btn {
@@ -220,13 +225,12 @@ canvas.fig { width: 100%; display: block; }
 
 .qs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .q { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 8px; align-content: start; }
-.q.now { border-color: var(--ok); box-shadow: inset 0 3px 0 var(--ok); }
 .q .pill { justify-self: start; font: 500 .72rem var(--f-mono); letter-spacing: .04em; padding: 3px 8px; border-radius: 999px; background: var(--sunk); color: var(--muted); }
 .q.now .pill { background: var(--ok); color: var(--surface); }
 .q .ev { font-size: .86rem; color: var(--muted); }
 @media (max-width: 860px) { .qs { grid-template-columns: minmax(0, 1fr); } }
 .roles { display: grid; gap: 18px; min-width: 0; }
-.roles > div { display: grid; gap: 4px; padding-left: 14px; border-left: 2px solid var(--line); }
+.roles > div { display: grid; gap: 4px; }
 ul.limits { margin: 0; padding-left: 1.1em; display: grid; gap: 8px; max-width: 70ch; }
 pre.cmd { font: .84rem/1.6 var(--f-mono); background: var(--sunk); padding: 12px 14px; border-radius: 6px; overflow-x: auto; margin: 0; }
 footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; }
@@ -238,18 +242,42 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
 @media (max-width: 520px) {
   .readouts { grid-template-columns: minmax(0, 1fr); }
   .timing { grid-template-columns: minmax(0, 1fr); }
+  figure.figure { margin-inline: 0; } /* the browser default takes 80px */
   .imp-row { grid-template-columns: minmax(0, 1fr) 3rem; }
   .imp-row .bar-wrap { grid-column: 1 / -1; grid-row: 2; }
 }
+/* 44px touch targets */
+@media (max-width: 860px), (pointer: coarse) {
+  .chip, .btn, .toggle button { min-height: 44px; }
+  .toggle button { min-width: 44px; }
+  .theme-btn { width: 44px; height: 44px; }
+  .transport input[type=range], .slider-row input { height: 44px; }
+  .top nav a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+}
+/* The section links fold behind one labelled button. */
+@media (max-width: 860px) {
+  .menu-btn { display: inline-flex; align-items: center; }
+  .top { padding-block: 10px; }
+  .top-end { display: contents; }
+  .top b { margin-right: auto; }
+  .top nav { display: none; order: 1; flex-basis: 100%; grid-template-columns: 1fr 1fr; gap: 0 14px; font-size: 1rem; }
+  .top nav.open { display: grid; }
+}
+/* Shown only where a result table is wider than its frame. */
+.tbl-hint { display: none; font-size: .8rem; color: var(--muted); }
+@media (max-width: 365px) { .tbl-hint { display: block; } }
+@media (max-width: 390px) { .tbl-hint.five { display: block; } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 </style>
 </head>
 <body>
 <div class="wrap">
+  <a class="skip" href="#main">Skip to content</a>
   <header class="top">
     <b>JointGuard AI</b>
     <div class="top-end">
-      <nav aria-label="Sections">
+      <button type="button" class="btn ghost menu-btn" id="menuBtn" aria-expanded="false" aria-controls="nav">Sections</button>
+      <nav aria-label="Sections" id="nav">
         <a href="#questions">Scope</a><a href="#arm">The arm</a><a href="#fault">The fault</a><a href="#hard">Why it's hard</a>
         <a href="#features">What the AI reads</a><a href="#alarm">Alarm rule</a><a href="#diagnosis">Diagnosis</a><a href="#results">Results</a><a href="#followup">Follow-up</a><a href="#kuka">7-joint arm</a><a href="#realdata">Real data</a><a href="#limits">Limits</a><a href="#built">My role</a><a href="#files">Files</a>
       </nav>
@@ -260,11 +288,12 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
     </div>
   </header>
 
+  <main id="main" tabindex="-1">
   <section class="hero">
-    <span class="label">JointGuard AI · independent research project by Tuan Anh Nguyen · advised by Dr. Nguyen Vinh Hao and M.Sc. Phung Van Hung</span>
+    <span class="label">Independent research project by Tuan Anh Nguyen, advised by Dr. Nguyen Vinh Hao and M.Sc. Phung Van Hung</span>
     <h1>Can a robot arm notice that one of its joints is getting stiff?</h1>
     <p class="lede">I simulated a two-joint robot arm from its equations of motion and trained a Random Forest that watches only joint torque and tracking error. It should raise an alarm when a joint's friction rises abnormally, and stay quiet when the arm is healthy but carries a heavier load or moves faster. Once the alarm is on, a second stage names the joint and estimates how much its friction has risen. The first model failed outside its training range; a <a href="#followup">follow-up</a> with features computed from the equations of motion cut false alarms on a fresh stress set from 4.7 to 0.08 per minute, with every fault still caught.</p>
-    <span class="sim-note"><b>Scope</b> The method was developed and validated in a physics simulation, where faults can be injected one at a time and the true friction is known. The pipeline is ready for <a href="#realdata">real robot recordings</a>; real-data results will be added once they are in.</span>
+    <p class="sim-note"><b>Scope:</b> the method was developed and validated in a physics simulation, where faults can be injected one at a time and the true friction is known. <a href="#realdata">First tests on a real Yaskawa arm</a> are in: the model trained in simulation did not transfer, and one trained on real data caught all 12 test faults. The residual method has not been tested on real data yet.</p>
   </section>
 
   <div class="guide">
@@ -283,13 +312,13 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
     <p class="scen-desc" id="scenDesc">Loading recorded runs…</p>
     <div class="stage">
       <div class="robot-box">
-        <canvas id="robot" aria-label="Robot arm animation"></canvas>
+        <canvas id="robot" role="img" aria-label="Robot arm animation"></canvas>
         <span class="cap">Dotted: target tip path · solid: actual tip trail (4 s) · joint ring colour shows injected friction (simulator truth)</span>
       </div>
       <div class="charts">
-        <div class="chart"><header><b>Applied joint torque</b><span class="key"><span><i style="background:var(--j1)"></i>joint 1</span><span><i style="background:var(--j2)"></i>joint 2</span><span>N·m</span></span></header><canvas id="cTau"></canvas></div>
-        <div class="chart"><header><b>Tracking error (target − measured)</b><span class="key"><span><i style="background:var(--j1)"></i>joint 1</span><span><i style="background:var(--j2)"></i>joint 2</span><span>mrad</span></span></header><canvas id="cErr"></canvas></div>
-        <div class="chart"><header><b>Model score</b><span class="key"><span><i style="background:var(--score)"></i>score</span><span><i style="background:var(--warn)"></i>threshold 0.40</span><span><i style="background:var(--alarm);opacity:.5"></i>alarm on</span></span></header><canvas id="cScore"></canvas></div>
+        <div class="chart"><header><b>Applied joint torque</b><span class="key"><span><i style="background:var(--j1)"></i>joint 1</span><span><i style="background:var(--j2)"></i>joint 2</span><span>N·m</span></span></header><canvas id="cTau" role="img" aria-label="Applied torque of joints 1 and 2 over the last seconds of the run"></canvas></div>
+        <div class="chart"><header><b>Tracking error (target − measured)</b><span class="key"><span><i style="background:var(--j1)"></i>joint 1</span><span><i style="background:var(--j2)"></i>joint 2</span><span>mrad</span></span></header><canvas id="cErr" role="img" aria-label="Tracking error of joints 1 and 2 over the last seconds of the run"></canvas></div>
+        <div class="chart"><header><b>Model score</b><span class="key"><span><i style="background:var(--score)"></i>score</span><span><i style="background:var(--warn)"></i>threshold 0.40</span><span><i style="background:var(--alarm);opacity:.5"></i>alarm on</span></span></header><canvas id="cScore" role="img" aria-label="Model score against the 0.40 alarm threshold; the current value is in the AI prediction box"></canvas></div>
       </div>
     </div>
     <div class="readouts">
@@ -320,7 +349,7 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
   <p style="margin-top:10px;font-size:.85rem;color:var(--muted)">These are recorded runs, replayed in your browser. Each was produced by the project's own simulator and the trained model (<code>python -m scripts.export_web_demo</code>), the same code path as the interactive desktop demo.</p>
 
   <section class="step" id="questions">
-    <div class="step-head"><span class="label">Scope</span><h2>One problem, three separate questions</h2></div>
+    <div class="step-head"><h2>One problem, three separate questions</h2></div>
     <div class="prose">
       <p>My first version tried to go straight from sensor data to maintenance advice, and the advice came out as little more than "check the joint". I split the problem into three questions. Each needs a different kind of evidence, so I am working on them one at a time. This page covers the first two.</p>
     </div>
@@ -392,11 +421,11 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
       <div style="display:grid;gap:16px;min-width:0">
         <figure class="figure" style="margin:0">
           <div class="slider-row"><label for="multSlider">Friction multiplier on joint 1</label><input type="range" id="multSlider" min="1" max="4" step="0.1" value="3"><b class="mono num" id="multVal">× 3.0</b></div>
-          <canvas class="fig" id="cFric" style="height:200px" aria-label="Friction torque versus joint speed"></canvas>
+          <canvas class="fig" id="cFric" style="height:200px" role="img" aria-label="Friction torque versus joint speed"></canvas>
           <figcaption>Friction torque on joint 1 against joint speed. Grey: healthy. Red: with the multiplier applied.</figcaption>
         </figure>
         <figure class="figure" style="margin:0">
-          <canvas class="fig" id="cSched" style="height:170px" aria-label="Fault schedules over time"></canvas>
+          <canvas class="fig" id="cSched" style="height:170px" role="img" aria-label="Fault schedules over time"></canvas>
           <figcaption>Multiplier over time in two of the recorded runs above: a sudden ×3 on joint 2 at 12 s, and a ramp to ×3.5 on joint 1 starting at 8 s. The dashed line at 1.5 is where the label switches to anomaly.</figcaption>
         </figure>
       </div>
@@ -405,7 +434,7 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
 
   <!-- 3 -->
   <section class="step" id="hard">
-    <div class="step-head"><span class="label">Stage 3 · The hard part</span><h2>Heavier loads also raise torque. Friction does something different.</h2></div>
+    <div class="step-head"><span class="label">Stage 3 · The hard part</span><h2>Telling a heavier load apart from higher friction</h2></div>
     <div class="two">
       <div class="prose">
         <p>A naive detector would raise an alarm whenever torque or tracking error goes up. But a healthy arm carrying 2 kg instead of 0.5 kg also needs more torque, and a healthy arm moving faster also lags more. Those cases must not trigger an alarm.</p>
@@ -417,7 +446,7 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
           <span class="toggle" role="group" aria-label="Joint" id="jointToggle"><button type="button" data-j="2" aria-pressed="true">Joint 2</button><button type="button" data-j="1" aria-pressed="false">Joint 1</button></span>
           <div class="legend"><span><i style="background:var(--ok)"></i>healthy, 0.5 kg</span><span><i style="background:var(--j1)"></i>healthy, 2.0 kg</span><span><i style="background:var(--alarm)"></i>friction ×3</span></div>
         </div>
-        <canvas class="fig" id="cScatter" style="height:300px" aria-label="Scatter of torque RMS against direction-weighted tracking error"></canvas>
+        <canvas class="fig" id="cScatter" style="height:300px" role="img" aria-label="Scatter of torque RMS against direction-weighted tracking error"></canvas>
         <figcaption id="scatterCap">Each dot is one window. x: torque RMS. y: mean tracking error weighted by the direction of target motion. Friction windows are taken from 1 s after the fault.</figcaption>
       </figure>
     </div>
@@ -448,7 +477,7 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
 
   <!-- 5 -->
   <section class="step" id="alarm">
-    <div class="step-head"><span class="label">Stage 5 · From score to alarm</span><h2>One high score is not enough. Eight in a row is.</h2></div>
+    <div class="step-head"><span class="label">Stage 5 · From score to alarm</span><h2>The alarm waits for eight high scores in a row</h2></div>
     <div class="prose">
       <p>A single window can look odd by chance. The alarm turns on only after <b>8 consecutive windows</b> score at or above <b>0.40</b>, which is 0.8 s of sustained evidence. It turns off after 5 consecutive windows below the threshold. These values were chosen on validation data to give the best F1 while keeping false alarms at or below 0.5 per minute of healthy operation.</p>
     </div>
@@ -472,7 +501,7 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
       </div>
       <figure class="figure" style="margin:0">
         <span class="toggle" role="group" aria-label="Recorded run" id="diagToggle" style="flex-wrap:wrap"><button type="button" data-r="abrupt_j2" aria-pressed="true">Joint 2 ×3</button><button type="button" data-r="abrupt_j1" aria-pressed="false">Joint 1 ×3</button><button type="button" data-r="gradual_j1" aria-pressed="false">Gradual, joint 1</button><button type="button" data-r="fast" aria-pressed="false">Fast motion (no fault)</button></span>
-        <canvas class="fig" id="cDiag" style="height:240px" aria-label="Estimated versus true friction multiplier over time"></canvas>
+        <canvas class="fig" id="cDiag" style="height:240px" role="img" aria-label="Estimated versus true friction multiplier over time"></canvas>
         <div class="legend"><span><i style="background:var(--ink);border-radius:0;height:2px;width:14px"></i>true multiplier (simulator)</span><span><i style="background:var(--j1)"></i>estimate, says joint 1</span><span><i style="background:var(--j2)"></i>estimate, says joint 2</span></div>
         <figcaption>Each dot is the diagnosis shown at one 0.1 s update while the alarm is on, from the recorded runs in the player above.</figcaption>
       </figure>
@@ -510,7 +539,7 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
       </figure>
     </div>
     <div class="prose">
-      <p>Inside the training range, the Random Forest caught every fault (32 of 32) with a median delay of 1.5 s, while the error-threshold baseline caught half. Outside the range it broke down. It mistook heavier loads and faster motion for friction, and 15 of 20 healthy stress runs had at least one false alarm. The model has not learned a general notion of friction. It learned what friction looks like within the conditions it was trained on.</p>
+      <p>Inside the training range, the Random Forest caught every fault (32 of 32) with a median delay of 1.5 s, while the error-threshold baseline caught half. Outside the range it broke down. It mistook heavier loads and faster motion for friction, and 15 of 20 healthy stress runs had at least one false alarm. What the model learned about friction holds only for the loads and speeds it was trained on.</p>
       <p>The "fast motion" scenario in the player above shows this: that run sits at the edge of the training range and raises 5 false alarms in 30 s. A follow-up experiment, below, fixes most of this.</p>
     </div>
   </section>
@@ -526,14 +555,15 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
     <figure class="figure">
       <span class="label">Same recorded runs, two detectors</span>
         <span class="toggle" role="group" aria-label="Recorded run" id="cmpToggle" style="flex-wrap:wrap"><button type="button" data-r="fast" aria-pressed="true">Fast motion (no fault)</button><button type="button" data-r="heavy" aria-pressed="false">Heavy payload (no fault)</button><button type="button" data-r="abrupt_j2" aria-pressed="false">Joint 2 ×3</button><button type="button" data-r="gradual_j1" aria-pressed="false">Gradual, joint 1</button></span>
-      <div class="chart"><header><b>Original Random Forest · score</b><span class="key"><span><i style="background:var(--score)"></i>score</span><span><i style="background:var(--warn)"></i>threshold</span><span><i style="background:var(--alarm);opacity:.5"></i>alarm on</span></span></header><canvas id="cmpOrig"></canvas></div>
-      <div class="chart"><header><b>Residual Random Forest · score</b><span class="key"><span><i style="background:var(--score)"></i>score</span><span><i style="background:var(--warn)"></i>threshold</span><span><i style="background:var(--alarm);opacity:.5"></i>alarm on</span></span></header><canvas id="cmpRes"></canvas></div>
-      <div class="chart"><header><b>Estimated friction ratio</b><span class="key"><span><i style="background:var(--j1)"></i>joint 1</span><span><i style="background:var(--j2)"></i>joint 2</span><span><i style="background:var(--ink)"></i>truth</span></span></header><canvas id="cmpRatio"></canvas></div>
+      <div class="chart"><header><b>Original Random Forest · score</b><span class="key"><span><i style="background:var(--score)"></i>score</span><span><i style="background:var(--warn)"></i>threshold</span><span><i style="background:var(--alarm);opacity:.5"></i>alarm on</span></span></header><canvas id="cmpOrig" role="img" aria-label="Score of the original Random Forest over the selected run"></canvas></div>
+      <div class="chart"><header><b>Residual Random Forest · score</b><span class="key"><span><i style="background:var(--score)"></i>score</span><span><i style="background:var(--warn)"></i>threshold</span><span><i style="background:var(--alarm);opacity:.5"></i>alarm on</span></span></header><canvas id="cmpRes" role="img" aria-label="Score of the residual Random Forest over the selected run"></canvas></div>
+      <div class="chart"><header><b>Estimated friction ratio</b><span class="key"><span><i style="background:var(--j1)"></i>joint 1</span><span><i style="background:var(--j2)"></i>joint 2</span><span><i style="background:var(--ink)"></i>truth</span></span></header><canvas id="cmpRatio" role="img" aria-label="Estimated friction ratio of joints 1 and 2 against the true value over the selected run"></canvas></div>
       <figcaption id="cmpCap">Recorded with the same simulator, trajectory and noise as the player above.</figcaption>
     </figure>
     <figure class="figure">
       <h3>Fresh stress set (stress3) · generated after the method was frozen</h3>
       <span class="label">60 runs · 40 with a fault · heavier payloads, faster motion, point-to-point trajectories</span>
+      <p class="tbl-hint">Swipe the table sideways for all columns.</p>
       <div class="tbl-wrap"><table>
         <thead><tr><th>Detector</th><th class="r">Faults detected</th><th class="r">False alarms / healthy min</th><th class="r">Healthy runs with a false alarm</th><th class="r">Median delay</th></tr></thead>
         <tbody>
@@ -559,19 +589,20 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
     <figure class="figure">
       <h3>KUKA iiwa · 186 simulated runs · detection only</h3>
       <span class="label">Test: 62 runs, same operating range as validation · Stress: 62 held-out runs</span>
+      <p class="tbl-hint">Swipe the table sideways for all columns.</p>
       <div class="tbl-wrap"><table>
         <thead><tr><th>Set · detector</th><th class="r">Faults detected</th><th class="r">False alarms / healthy min</th><th class="r">Healthy runs with a false alarm</th><th class="r">Median delay</th></tr></thead>
         <tbody>
           <tr><td>Test · <b>physics rule, 7 joints</b></td><td class="r"><b>42 / 42</b></td><td class="r">0.48</td><td class="r">5 / 20</td><td class="r">0.5 s</td></tr>
           <tr><td>Test · error-threshold baseline</td><td class="r">20 / 42</td><td class="r">0.97</td><td class="r">0 / 20</td><td class="r">1.3 s</td></tr>
-          <tr><td>Stress · <b>physics rule, 7 joints</b></td><td class="r"><b>42 / 42</b></td><td class="r"><b>0.85</b></td><td class="r">6 / 20</td><td class="r">0.6 s</td></tr>
+          <tr><td>Stress · <b>physics rule, 7 joints</b></td><td class="r"><b>42 / 42</b></td><td class="r">0.85</td><td class="r">6 / 20</td><td class="r">0.6 s</td></tr>
           <tr><td>Stress · error-threshold baseline</td><td class="r">17 / 42</td><td class="r">3.55</td><td class="r">10 / 20</td><td class="r">4.2 s</td></tr>
         </tbody>
       </table></div>
       <figcaption>The physics rule caught 6 of 6 faults on every joint, in both sets, including the wrist joints whose friction is small. The baseline missed every base-joint fault on the test set: a stiff, heavily loaded joint barely changes its tracking error when friction rises. Source: <code>results/kuka/summary.csv</code>, <code>results/kuka/per_joint.csv</code>; details in <code>docs/KUKA_EXPERIMENT.md</code>.</figcaption>
     </figure>
     <div class="prose">
-      <p><b>Where it still fails.</b> 0.85 false alarms per healthy minute on the stress set is above my 0.5 target. All 11 of those false alarms happened on point-to-point motion, the same weak spot as on the two-joint arm. Almost all came from joints 2 and 4, the shoulder and elbow. These joints carry the largest gravity and inertia torques relative to their friction, so a small error in the acceleration estimate looks like a large change in friction. I did not tune anything after seeing these numbers, so the stress set stays a fair test.</p>
+      <p><b>Where it still fails.</b> On the test set, the physics rule raised a false alarm on 5 of 20 healthy runs and the baseline on none; all of the baseline's false alarms came before the fault in faulty runs. 0.85 false alarms per healthy minute on the stress set is above my 0.5 target. All 11 of those false alarms happened on point-to-point motion, the same weak spot as on the two-joint arm. Almost all came from joints 2 and 4, the shoulder and elbow. These joints carry the largest gravity and inertia torques relative to their friction, so a small error in the acceleration estimate looks like a large change in friction. I did not tune anything after seeing these numbers, so the stress set stays a fair test.</p>
       <p>The URDF masses and inertias are approximate, not KUKA's identified parameters, and the detector uses the same model as the simulator. This shows that the method carries over to a more complex arm. It does not show that it works on a real iiwa.</p>
     </div>
   </section>
@@ -579,12 +610,13 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
   <section class="step" id="realdata">
     <div class="step-head"><span class="label">Stage 10 · Real data · first results</span><h2>Applying the method to real robot recordings</h2></div>
     <div class="prose">
-      <p>The next step is to run the same pipeline on data recorded from a real arm. The code only reads files from a data folder, so real recordings in the same format go through the same split, features, training and evaluation, with no code changes. Each run needs measured joint angles and velocities, the controller's target path, and the applied joint torque (from motor current if torque is not measured directly) at 100 Hz, plus a label marking when friction is abnormal.</p>
+      <p>The same pipeline also runs on data recorded from a real arm. The code only reads files from a data folder, so real recordings in the same format go through the same split, features, training and evaluation, with no code changes. Each run needs measured joint angles and velocities, the controller's target path, and the applied joint torque (from motor current if torque is not measured directly) at 100 Hz, plus a label marking when friction is abnormal.</p>
       <p>The first real dataset has 80 runs recorded on the L (joint 1) and U (joint 2) axes of a Yaskawa arm: 28 healthy runs at different speeds and loads, 36 step increases in friction (mild and severe) and 16 gradual increases, on one joint at a time. The recordings were taken at 10 Hz and interpolated to the pipeline's 100 Hz; torque is converted from percent of rated torque.</p>
-      <p>Two questions were tested: do the models trained only in simulation work on the real arm without retraining, and how well do they do when trained on real data? They do not transfer: the simulation-trained Random Forest raises false alarms on every healthy real run. Trained on real data, it catches all 12 faults in the test split with few false alarms. The test split is small, so these numbers are rough. The table below is the only real-data result on this page.</p>
+      <p>Two questions were tested: do the models trained only in simulation work on the real arm without retraining, and how well do they do when trained on real data? They do not transfer: the simulation-trained Random Forest raises false alarms on every healthy real run. Trained on real data, it catches all 12 faults in the test split, at 0.75 false alarms per healthy minute. That is above the 0.5 target used in the stages above, and the test split is too small to pin it down: the bootstrap 95% interval is 0.00–2.33.</p>
     </div>
     <figure class="figure">
       <h3>Real Yaskawa arm · test split (12 faulty, 6 healthy runs)</h3>
+      <p class="tbl-hint five">Swipe the table sideways for all columns.</p>
       <div class="tbl-wrap"><table>
         <thead><tr><th>Set · detector</th><th class="r">Faults detected</th><th class="r">False alarms / healthy min</th><th class="r">Healthy runs with a false alarm</th><th class="r">Median delay</th></tr></thead>
         <tbody>
@@ -599,7 +631,7 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
 
   <!-- 7 -->
   <section class="step" id="limits">
-    <div class="step-head"><span class="label">Limits</span><h2>What this project does not show</h2></div>
+    <div class="step-head"><h2>What this project does not show</h2></div>
     <ul class="limits">
       <li>Apart from Stage 10, results come from simulation. Real data so far is 80 runs on one arm and one trajectory, recorded at 10 Hz. The simulated arm has rigid links and no motor, gearbox, backlash or temperature effects. Simulated torque is not measured motor current.</li>
       <li>Higher friction is one way to model a fault. It does not show that the cause is lost lubrication, and the system cannot identify causes.</li>
@@ -611,13 +643,13 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
     </ul>
     <div class="prose">
       <h3>Next steps</h3>
-      <p>The physics-residual features are done for detection (see the follow-up above), and the rule carries over to a simulated 7-joint KUKA iiwa. Next: reduce false alarms on point-to-point motion and on heavily loaded joints, add point-to-point motion to training, use the friction ratio for diagnosis too, and run the whole pipeline on real robot recordings (format and commands ready, see <a href="#realdata">Stage 10</a>), which also tests whether the residual still works when the nominal model is not exact.</p>
+      <p>The physics-residual features are done for detection (see the follow-up above), and the rule carries over to a simulated 7-joint KUKA iiwa. Next: reduce false alarms on point-to-point motion and on heavily loaded joints, add point-to-point motion to training, use the friction ratio for diagnosis too, and run the physics-residual rule on the real Yaskawa recordings once that arm's parameters are known (see <a href="#realdata">Stage 10</a>), which also tests whether the residual still works when the nominal model is not exact.</p>
     </div>
   </section>
 
   <!-- 8 -->
   <section class="step" id="built">
-    <div class="step-head"><span class="label">Method and transparency</span><h2>My role, and how AI was used</h2></div>
+    <div class="step-head"><h2>My role, and how AI was used</h2></div>
     <div class="two">
       <div class="roles">
         <div><h3>Problem and fault definition</h3><p>I posed the research question: can joint torque and tracking error alone reveal rising joint friction, without false alarms when the arm is simply heavier or faster? I chose to model the fault as a friction multiplier and fixed the anomaly definition (friction at least 1.5× its healthy value) before any data was generated.</p></div>
@@ -640,11 +672,13 @@ python -m scripts.kuka_experiment</pre>
   </section>
 
   <section class="step" id="files">
-    <div class="step-head"><span class="label">Materials</span><h2>Project files and links</h2></div>
+    <div class="step-head"><h2>Project files and links</h2></div>
     <div class="files" id="fileList"></div>
   </section>
 
-  <footer>JointGuard AI · Tuan Anh Nguyen · joint-friction anomaly detection on a 2-DOF arm, with a 7-DOF KUKA iiwa generalisation check. Validated in simulation; real robot data in preparation.</footer>
+  </main>
+
+  <footer>JointGuard AI · Tuan Anh Nguyen · joint-friction anomaly detection on a 2-DOF arm, with a 7-DOF KUKA iiwa generalisation check. Validated in simulation, with first results on a real Yaskawa arm.</footer>
 </div>
 
 <script>
@@ -686,6 +720,13 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]], displayMath: [["\\[", "\
   };
   darkMq.addEventListener("change", syncThemeBtn);
   syncThemeBtn();
+
+  const setMenu = open => { $("nav").classList.toggle("open", open); $("menuBtn").setAttribute("aria-expanded", open); };
+  $("menuBtn").onclick = () => setMenu(!$("nav").classList.contains("open"));
+  $("nav").onclick = e => { if (e.target.closest("a")) setMenu(false); };
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && $("nav").classList.contains("open")) { setMenu(false); $("menuBtn").focus(); }
+  });
   const DESC = {
     healthy: "Healthy arm, 0.5 kg payload, normal speed. Nothing is injected, so the model should stay at NORMAL for the whole run.",
     heavy: "Healthy arm carrying 2.0 kg. Joint torque rises noticeably, but no fault is injected, so the model should stay quiet.",
