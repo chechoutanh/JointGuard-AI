@@ -560,8 +560,8 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
     <div class="step-head"><span class="label">Stage 8 · Follow-up experiment</span><h2>Let the physics subtract what it already knows</h2></div>
     <div class="prose">
       <p>The controller already knows the nominal arm and the payload the operator declared. So I subtracted the torque that this nominal model needs from the torque actually applied. What is left is what the model cannot explain: friction, plus any error in the declared payload, plus noise.</p>
-      <p>Friction depends on velocity. A payload error depends on pose and acceleration. Inside every 1 s window, a small least-squares fit separates the two. Its main output is a <b>friction ratio per joint</b>: about 1 when the joint is healthy, about 3 when its friction has tripled, whatever the load or speed. A Random Forest then reads five such dimensionless numbers instead of the original 24.</p>
-      <p><b>The first version failed.</b> It used the arm's <i>target</i> acceleration. The arm always lags its target a little, and for a sine motion that lag leaves a term proportional to velocity and growing with the square of the frequency. That is exactly what viscous friction looks like, so fast healthy motion still looked like friction. Estimating acceleration from the measured velocity fixed it. Because I looked at the old stress set while finding this bug, I then froze the method and generated a <b>new stress set</b> (stress3) to test it.</p>
+      <p>Friction depends on velocity. A payload error depends on pose and acceleration. Inside every 1 s window, a small least-squares fit separates the two. Its main output is a <b>friction ratio per joint</b>: about 1 when the joint is healthy, about 3 when its friction has tripled, at any load or speed, as long as the nominal model is accurate. A Random Forest then reads five such dimensionless numbers instead of the original 24.</p>
+      <p><b>The first version failed.</b> It used the arm's <i>target</i> acceleration. The arm always lags its target a little, and for a sine motion that lag leaves a term proportional to velocity and growing with the square of the frequency. That is exactly what viscous friction looks like, so fast healthy motion still looked like friction. Estimating acceleration from the measured velocity fixed it. Because I looked at the old stress set while finding this bug, I then froze the method and generated a <b>new stress set</b> (stress3) to test it. Its runs are new, but they cover the same kinds of load, speed and motion as the old stress set.</p>
     </div>
     <figure class="figure">
       <span class="label">Same recorded runs, two detectors</span>
@@ -588,7 +588,27 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
     </figure>
     <div class="prose">
       <p>The original model's most important feature was direction-weighted tracking error. It turns out to be a noisy proxy of the same quantity: friction projected on the direction of motion. On training data the two are correlated at 0.80. On the fresh stress set, 39% of healthy windows push that error feature above its normal range; the friction ratio stays normal in 99% of them.</p>
+      <p>The comparison is not between equals. The residual detectors also know the declared payload, the arm model and the nominal friction; the original Random Forest knows none of these. The gain shows what that extra information is worth, not that one algorithm is better than the other.</p>
     </div>
+    <figure class="figure" id="sensitivity">
+      <h3>What the result depends on · two checks on stress3</h3>
+      <span class="label">Physics rule · threshold kept at 1.3 unless noted · run after stress3 had been seen</span>
+      <p class="tbl-hint">Swipe the table sideways for all columns.</p>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Condition</th><th class="r">Faults detected</th><th class="r">False alarms / healthy min</th></tr></thead>
+        <tbody>
+          <tr><td>As published: exact arm model, payload error up to 0.1 kg</td><td class="r">40 / 40</td><td class="r">0.41</td></tr>
+          <tr><td>Payload correction removed</td><td class="r">40 / 40</td><td class="r">0.82</td></tr>
+          <tr><td>Payload error up to 1 kg, with the correction</td><td class="r">40 / 40</td><td class="r">2.78</td></tr>
+          <tr><td>Payload error up to 1 kg, correction removed</td><td class="r">38 / 40</td><td class="r">24.4</td></tr>
+          <tr><td><b>Detector's arm model 5% too light</b></td><td class="r"><b>40 / 40</b></td><td class="r"><b>5.23</b></td></tr>
+          <tr><td><b>Detector's arm model 5% too heavy</b></td><td class="r"><b>40 / 40</b></td><td class="r"><b>4.09</b></td></tr>
+          <tr><td>5% too light, threshold chosen again on validation (1.8)</td><td class="r">37 / 40</td><td class="r">0.00</td></tr>
+          <tr><td>5% too heavy, threshold chosen again on validation (1.8)</td><td class="r">36 / 40</td><td class="r">0.00</td></tr>
+        </tbody>
+      </table></div>
+      <figcaption>The arm model does most of the work. At the small payload error used in this project, removing the payload correction makes no clear difference; it matters when the declared payload is far off. The low false-alarm rates need an accurate model: with every mass, centre of mass and inertia off by 5%, the old threshold no longer holds, and a new one misses some faults. Only the detector's model was changed here, not the controller's. Source: <code>results/residual/robustness.csv</code>.</figcaption>
+    </figure>
   </section>
 
   <section class="step" id="kuka">
@@ -650,6 +670,7 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
       <li>Only one fault type, on one joint at a time.</li>
       <li>The test sets are small, so the rates are uncertain. Bootstrap 95% intervals by run on the fresh stress3 set: the residual Random Forest raised 0.08 false alarms per healthy minute (0.00–0.25) and the original one 4.74 (4.01–5.49). Its lead over the physics-only rule, 0.41 (0.08–0.84), is not conclusive. On the real arm, 12 of 12 faults detected is compatible with a true rate as low as 74% (exact interval).</li>
       <li>The original model does not generalise to heavier loads or faster motion than it was trained on. The residual detector largely fixes this for detection, but it still raises occasional false alarms on point-to-point motion, and the diagnosis stage was not retrained on it.</li>
+      <li>The residual detector needs an accurate model of the arm. A 5% error in all masses, centres of mass and inertias raises the physics rule's false alarms from 0.41 to 4–5 per healthy minute (see <a href="#sensitivity">the checks in Stage 8</a>). The smallest simulated fault is also well above healthy variation (×1.6 against ±15%), so smaller faults are untested.</li>
       <li>The diagnosis names a joint and a friction level, not a cause. On a false alarm it is wrong too, and its friction estimate is typically off by 0.2–0.4× within the training range and more outside it.</li>
       <li>This is anomaly detection. It does not predict when a part will fail or how much life it has left.</li>
     </ul>

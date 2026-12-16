@@ -103,6 +103,22 @@ features alone.
   held out. Bootstrap 95% intervals: `results/bootstrap_ci.csv`.
 - The forest is not wired into the desktop or web demo; they still use the standard model.
 
+## Sensitivity checks (added 2026-12-16, after stress3 had been seen)
+
+`python -m scripts.robustness_experiment`, results in `results/residual/robustness.csv`. Physics rule on stress3:
+
+| Change | Faults detected | False alarms / healthy min |
+|---|---|---|
+| None | 40/40 | 0.41 |
+| Payload correction removed, declared error up to 0.1 kg | 40/40 | 0.82 |
+| Declared error up to 1.0 kg, with / without correction | 40/40 / 38/40 | 2.78 / 24.4 |
+| All inertial parameters of the detector's model off by -5 % / +5 % | 40/40 / 40/40 | 5.23 / 4.09 |
+| Same, threshold re-selected on validation | 37/40 / 36/40 | 0.00 / 0.00 |
+
+The payload correction is not what makes the method work at the 0.1 kg error used here; the dynamics model is.
+The low false-alarm rates hold only with an accurate arm model. stress3 also has the same type of conditions as
+the old stress split used for development: it is new in seed, not in kind.
+
 ## Reproduce
 
 ```
