@@ -11,7 +11,8 @@ try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark"
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<!-- Loaded without blocking render: if the font CDN is slow or blocked, the page shows at once in the fallback fonts. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
 <style>
 /* Layout: an engineering lab notebook. One live instrument panel up top, then each
    stage of the pipeline gets its own figure, read top to bottom in pipeline order. */
@@ -170,7 +171,7 @@ section.step { padding-block: 56px 8px; display: grid; gap: 22px; border-top: 1p
 .figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
 .figure figcaption { font-size: .85rem; color: var(--muted); }
 .eq { font: 400 1rem/1.5 var(--f-body); background: var(--sunk); padding: 6px 14px; border-radius: 6px; overflow-x: auto; overflow-y: hidden; }
-.eq mjx-container[display="true"] { margin: .6em 0 !important; }
+.eq math { font-size: 1.2em; margin: .6em 0; }
 
 .files { border-top: 1px solid var(--line); }
 .file { display: grid; grid-template-columns: 19rem minmax(0, 1fr) auto; gap: 4px 20px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink); }
@@ -392,7 +393,7 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
     <div class="two">
       <div class="prose">
         <p>The arm moves in a vertical plane, so gravity matters. Its motion is never drawn from the target path. Each millisecond the simulator solves the equation below for the joint accelerations and integrates them with a fourth-order Runge–Kutta step.</p>
-        <div class="eq">\[ M(q)\,\ddot q + C(q,\dot q)\,\dot q + G(q) + \tau_f(\dot q) = \tau_{\text{applied}} \]</div>
+        <div class="eq"><math display="block"><mi>M</mi><mo>(</mo><mi>q</mi><mo>)</mo><mspace width="0.17em"/><mover><mi>q</mi><mo>¨</mo></mover><mo>+</mo><mi>C</mi><mo>(</mo><mi>q</mi><mo>,</mo><mover><mi>q</mi><mo>˙</mo></mover><mo>)</mo><mspace width="0.17em"/><mover><mi>q</mi><mo>˙</mo></mover><mo>+</mo><mi>G</mi><mo>(</mo><mi>q</mi><mo>)</mo><mo>+</mo><msub><mi>τ</mi><mi>f</mi></msub><mo>(</mo><mover><mi>q</mi><mo>˙</mo></mover><mo>)</mo><mo>=</mo><msub><mi>τ</mi><mtext>applied</mtext></msub></math></div>
         <p>M is the inertia matrix, C holds Coriolis and centrifugal terms, G is gravity and τ<sub>f</sub> is joint friction. A payload at the tip is merged into link 2 so it changes both inertia and gravity consistently.</p>
         <p>A PD controller with gravity compensation runs at 100 Hz on noisy sensor readings. It knows the nominal arm and the declared payload, but <b>it knows nothing about friction</b>. When friction rises, the controller has to work harder and the arm lags a little behind its target. That lag is the signal the AI looks for.</p>
         <div class="timing">
@@ -425,7 +426,7 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
     <div class="two">
       <div class="prose">
         <p>Friction at each joint has a viscous part that grows with speed and a Coulomb part that resists any motion. To simulate a stiffening joint, both are multiplied by a factor. That is the only thing a fault changes. The controller is not told, and neither is the AI.</p>
-        <div class="eq">\[ \tau_f = m\left( b\,\dot q + \tau_c \tanh\frac{\dot q}{0.02} \right) \]</div>
+        <div class="eq"><math display="block"><msub><mi>τ</mi><mi>f</mi></msub><mo>=</mo><mi>m</mi><mrow><mo stretchy="true">(</mo><mi>b</mi><mspace width="0.17em"/><mover><mi>q</mi><mo>˙</mo></mover><mo>+</mo><msub><mi>τ</mi><mi>c</mi></msub><mspace width="0.17em"/><mi>tanh</mi><mfrac><mover><mi>q</mi><mo>˙</mo></mover><mn>0.02</mn></mfrac><mo stretchy="true">)</mo></mrow></math></div>
         <p>A window is labelled <b>anomaly</b> once the multiplier m reaches <b>1.5</b>, meaning friction is 50% above that run's healthy value. The rule was fixed before any data was generated, and it never looks at tracking error.</p>
         <p>Faults come in three shapes in the training data: <i>mild</i> jumps (×1.6–2.2), <i>severe</i> jumps (×2.8–4.0), and <i>gradual</i> ramps over 6–12 s.</p>
       </div>
@@ -470,7 +471,7 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
       <div class="prose">
         <p>Every 0.1 s the detector takes the most recent 1.0 s of sensor data and summarises it, per joint, into 12 numbers: torque size and variation, tracking error size and peak, error along the direction of motion, velocity error, and how fast and where the target is moving. The last group gives the model context, so it can tell "large error because the arm is moving fast" apart from "large error because something is resisting".</p>
         <p>The single most useful feature is the tracking error weighted by the direction the target is moving:</p>
-        <div class="eq">\[ \bar e_{\text{dir}} = \frac{1}{N}\sum_{k=1}^{N} e_k \tanh\frac{\dot q_{\text{des},k}}{0.05} \]</div>
+        <div class="eq"><math display="block"><msub><mover><mi>e</mi><mo>¯</mo></mover><mtext>dir</mtext></msub><mo>=</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mi>e</mi><mi>k</mi></msub><mspace width="0.17em"/><mi>tanh</mi><mfrac><msub><mover><mi>q</mi><mo>˙</mo></mover><mrow><mtext>des</mtext><mo>,</mo><mi>k</mi></mrow></msub><mn>0.05</mn></mfrac></math></div>
         <p>Only past samples are used. The online demo calls the same feature function as the offline training code, and an automated test checks that both produce identical numbers.</p>
         <div class="prose" style="gap:8px">
           <span class="label">Never given to the model</span>
@@ -652,11 +653,11 @@ footer { padding-block: 48px 40px; margin-top: 56px; border-top: 1px solid var(-
         <thead><tr><th>Set · detector</th><th class="r">Faults detected</th><th class="r">False alarms / healthy min</th><th class="r">Healthy runs with a false alarm</th><th class="r">Median delay</th></tr></thead>
         <tbody>
           <tr><td>Real · Random Forest trained in simulation</td><td class="r">3 / 12</td><td class="r">8.29</td><td class="r">6 / 6</td><td class="r">1.1 s</td></tr>
-          <tr><td>Real · physics-residual rule</td><td class="r">pending</td><td class="r">pending</td><td class="r">pending</td><td class="r">pending</td></tr>
-          <tr><td>Real · Random Forest trained on real data</td><td class="r">12 / 12</td><td class="r">0.75</td><td class="r">1 / 6</td><td class="r">1.8 s</td></tr>
+          <tr><td>Real · <b>Random Forest trained on real data</b></td><td class="r"><b>12 / 12</b></td><td class="r"><b>0.75</b></td><td class="r"><b>1 / 6</b></td><td class="r">1.8 s</td></tr>
+          <tr><td>Real · error-threshold baseline, tuned on real data</td><td class="r">11 / 12</td><td class="r">2.01</td><td class="r">2 / 6</td><td class="r">4.7 s</td></tr>
         </tbody>
       </table></div>
-      <figcaption>The physics-residual rule needs the real arm's parameters, which are not available yet. Diagnosis has not been evaluated on real data. Data format and commands: the “Applying real datasets” section of the project README.</figcaption>
+      <figcaption>The physics-residual rule has not been run on this arm: it needs the arm's masses and inertias, which are not available yet. Source: <code>results/real/metrics.json</code>, <code>results/real_transfer/metrics.json</code>. Diagnosis has not been evaluated on real data. Data format and commands: the “Applying real datasets” section of the project README.</figcaption>
     </figure>
   </section>
 
@@ -716,17 +717,13 @@ python -m scripts.kuka_experiment</pre>
 </div>
 
 <script>
-window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]], displayMath: [["\\[", "\\]"]] }, svg: { fontCache: "global" }, options: { enableMenu: false } };
-</script>
-<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" defer></script>
-<script>
 (() => {
   const $ = id => document.getElementById(id);
 
   /* Project files: put each public https link in `href`. Entries with an empty href are not shown. */
   const LINKS = [
     { label: "Source code", desc: "GitHub repository: simulator, models, tests and scripts", href: "https://github.com/chechoutanh/JointGuard-AI" },
-    { label: "Technical report (PDF)", desc: "8-page write-up of methods, results, the physics-residual follow-up, the KUKA iiwa check and limitations", href: "jointguard_report.pdf" },
+    { label: "Technical report (PDF)", desc: "8-page write-up of the two-joint study: methods, results, the physics-residual follow-up and limitations. The KUKA iiwa, Yaskawa and model-error checks are on this page and in the linked documents below", href: "jointguard_report.pdf" },
     { label: "Detailed results report", desc: "Every table and figure, generated automatically from the result files", href: "https://github.com/chechoutanh/JointGuard-AI/blob/main/reports/standard/report_en.md" },
     { label: "Follow-up: physics-residual features", desc: "Method, the failed first version, the fresh stress sets and all results", href: "https://github.com/chechoutanh/JointGuard-AI/blob/main/docs/RESIDUAL_EXPERIMENT.md" },
     { label: "Generalisation check: 7-joint KUKA iiwa", desc: "Set-up, results per joint, where the false alarms come from, limitations", href: "https://github.com/chechoutanh/JointGuard-AI/blob/main/docs/KUKA_EXPERIMENT.md" }
@@ -930,6 +927,15 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]], displayMath: [["\\[", "\
     for (const b of document.querySelectorAll("[data-go]")) b.onclick = () => { choose(b.dataset.go, true); $("player").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); };
     for (const b of $("speeds").children) b.onclick = () => { speed = +b.dataset.s; for (const o of $("speeds").children) o.setAttribute("aria-pressed", o === b); };
     choose("abrupt_j2", false);
+    // Play the first scenario from the start once the player is on screen, unless the visitor already used it.
+    let touched = false;
+    for (const ev of ["pointerdown", "keydown"]) $("player").addEventListener(ev, () => { touched = true; }, { capture: true });
+    for (const b of document.querySelectorAll("[data-go]")) b.addEventListener("click", () => { touched = true; });
+    if (!reduce && "IntersectionObserver" in window) new IntersectionObserver((es, io) => {
+      if (!es[0].isIntersecting) return;
+      io.disconnect();
+      if (!touched && !playing) choose("abrupt_j2", true);
+    }, { threshold: .4 }).observe($("player"));
   }
 
   /* ---------- friction curve ---------- */
